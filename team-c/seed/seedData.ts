@@ -12,11 +12,8 @@ interface SeedFixture {
 }
 
 export async function seedDatabase(
-  dataDir = path.resolve(process.cwd(), 'data'),
-  fixturePath = [
-    path.resolve(__dirname, '../../shared/fixtures/seed/seed.json'),
-    path.resolve(__dirname, '../../../shared/fixtures/seed/seed.json'),
-  ].find((p) => fs.existsSync(p)) || path.resolve(__dirname, '../../shared/fixtures/seed/seed.json'),
+  dataDir = path.resolve(__dirname, '../data'),
+  fixturePath = path.resolve(__dirname, '../../shared/fixtures/seed/seed.json'),
 ): Promise<{ students: number; drives: number; applications: number }> {
   if (fs.existsSync(dataDir)) {
     fs.rmSync(dataDir, { recursive: true, force: true });

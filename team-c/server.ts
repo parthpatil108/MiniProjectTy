@@ -32,7 +32,7 @@ export interface TeamCContext {
   queryProcessor: QueryProcessor;
 }
 
-export function createTeamCApp(dataDir = path.resolve(process.cwd(), 'data')): TeamCContext {
+export function createTeamCApp(dataDir = path.resolve(__dirname, 'data')): TeamCContext {
   const storage = new StorageManager(dataDir);
   storage.initialize();
   const lockManager = new LockManager();
@@ -71,7 +71,7 @@ export function createTeamCApp(dataDir = path.resolve(process.cwd(), 'data')): T
 }
 
 async function start() {
-  const dataDir = path.resolve(process.cwd(), 'data');
+  const dataDir = path.resolve(__dirname, 'data');
   const shouldSeed =
     process.env.AUTO_SEED !== 'false' &&
     (!fs.existsSync(path.join(dataDir, 'students.json')) ||
