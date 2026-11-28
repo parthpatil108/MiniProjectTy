@@ -1,0 +1,53 @@
+openapi: 3.0.3
+info:
+  title: Team D — Portal BFF Service
+  version: 1.0.0
+paths:
+  /healthz:
+    get:
+      summary: BFF health check
+      responses:
+        '200':
+          description: Healthy
+  /api/v1/ui/session:
+    post:
+      summary: Authenticate demo user and issue JWT session
+      responses:
+        '200':
+          description: Session token and user profile
+        '401':
+          description: Invalid credentials
+    get:
+      summary: Get current authenticated session
+      responses:
+        '200':
+          description: Active user
+    delete:
+      summary: Sign out
+      responses:
+        '200':
+          description: Signed out
+  /api/v1/ui/dashboard:
+    get:
+      summary: Role-aware aggregated dashboard
+      responses:
+        '200':
+          description: Dashboard aggregate
+  /api/v1/ui/applications/{id}:
+    get:
+      summary: Aggregated application detail (C + A + B)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: DashboardAggregate
+  /api/v1/ui/stream:
+    get:
+      summary: SSE stream bridged from Team C outbox
+      responses:
+        '200':
+          description: text/event-stream

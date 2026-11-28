@@ -1,0 +1,84 @@
+openapi: 3.0.3
+info:
+  title: Team B — Ranking & Analytics Service
+  version: 1.0.0
+paths:
+  /healthz:
+    get:
+      summary: Service health check
+      responses:
+        '200':
+          description: Service is healthy
+  /api/v1/rankings/compute:
+    post:
+      summary: Compute ranked shortlist for a drive
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [drive_id]
+              properties:
+                ranking_id_request:
+                  type: string
+                drive_id:
+                  type: string
+                graph_version:
+                  type: string
+                algorithm:
+                  type: string
+                  enum: [WEIGHTED_SCORE, HEAP_TOPK, MERGE_SORT]
+                constraints:
+                  type: object
+      responses:
+        '200':
+          description: Ranking computed
+          content:
+            application/json:
+              schema:
+                $ref: './common-envelope.yaml#/components/schemas/SuccessEnvelope'
+        '409':
+          description: Version mismatch on graph_version
+  /api/v1/rankings/suggestions:
+    get:
+      summary: Skill prefix autocomplete via Trie
+      parameters:
+        - name: prefix
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Matching skill tags
+  /api/v1/analytics/cohort:
+    get:
+      summary: Cohort analytics summary
+      responses:
+        '200':
+          description: Cohort analytics
+  /internal/v1/profiles/students/{id}:
+    put:
+      summary: Sync student profile into Team B skill graph
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Student profile synced
+  /internal/v1/profiles/drives/{id}:
+    put:
+      summary: Sync drive criteria into Team B skill graph
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Drive profile synced

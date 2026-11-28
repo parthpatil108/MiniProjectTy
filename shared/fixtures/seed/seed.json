@@ -1,0 +1,177 @@
+{
+  "users": [
+    {
+      "user_id": "USR-TPO-001",
+      "role": "Faculty_TPO",
+      "name": "Dr. Meera Kulkarni",
+      "email": "tpo@campus.edu",
+      "password": "tpo-demo-pass",
+      "student_id": null
+    },
+    {
+      "user_id": "USR-ADM-001",
+      "role": "Placement_Admin",
+      "name": "Vikram Deshpande",
+      "email": "admin@campus.edu",
+      "password": "admin-demo-pass",
+      "student_id": null
+    },
+    {
+      "user_id": "USR-STU-001",
+      "role": "Student",
+      "name": "Aditya Joshi",
+      "email": "aditya.joshi@campus.edu",
+      "password": "student-demo-pass",
+      "student_id": "STU001"
+    },
+    {
+      "user_id": "USR-STU-002",
+      "role": "Student",
+      "name": "Sneha Nair",
+      "email": "sneha.nair@campus.edu",
+      "password": "student-demo-pass",
+      "student_id": "STU002"
+    }
+  ],
+  "students": [
+    { "student_id": "STU001", "name": "Aditya Joshi", "email": "aditya.joshi@campus.edu", "branch": "CSE", "cgpa": 9.52, "backlogs": 0, "attendance": 95, "year": 4, "skills": ["Python", "C++", "Distributed Systems", "PyTorch", "SQL"], "academic_verified": true },
+    { "student_id": "STU002", "name": "Sneha Nair", "email": "sneha.nair@campus.edu", "branch": "CSE", "cgpa": 7.35, "backlogs": 1, "attendance": 76, "year": 4, "skills": ["Java", "Spring", "SQL"], "academic_verified": true },
+    { "student_id": "STU003", "name": "Karan Mehta", "email": "karan.mehta@campus.edu", "branch": "IT", "cgpa": 9.18, "backlogs": 0, "attendance": 92, "year": 4, "skills": ["TypeScript", "React", "Node.js", "PostgreSQL", "Docker"], "academic_verified": true },
+    { "student_id": "STU004", "name": "Riya Sharma", "email": "riya.sharma@campus.edu", "branch": "CSE", "cgpa": 8.84, "backlogs": 0, "attendance": 89, "year": 4, "skills": ["Go", "Kubernetes", "Docker", "Python", "AWS"], "academic_verified": true },
+    { "student_id": "STU005", "name": "Arjun Verma", "email": "arjun.verma@campus.edu", "branch": "ENTC", "cgpa": 8.15, "backlogs": 0, "attendance": 86, "year": 4, "skills": ["Python", "TensorFlow", "Embedded C", "Signal Processing"], "academic_verified": true },
+    { "student_id": "STU006", "name": "Pooja Iyer", "email": "pooja.iyer@campus.edu", "branch": "IT", "cgpa": 7.92, "backlogs": 0, "attendance": 83, "year": 4, "skills": ["Java", "Docker", "Kubernetes", "SQL"], "academic_verified": true },
+    { "student_id": "STU007", "name": "Siddharth Rao", "email": "siddharth.rao@campus.edu", "branch": "CSE", "cgpa": 6.45, "backlogs": 2, "attendance": 71, "year": 4, "skills": ["C++", "DSA"], "academic_verified": true },
+    { "student_id": "STU008", "name": "Nandini Gupta", "email": "nandini.gupta@campus.edu", "branch": "CSE", "cgpa": 8.62, "backlogs": 0, "attendance": 91, "year": 4, "skills": ["Python", "SQL", "Apache Spark", "PyTorch"], "academic_verified": true },
+    { "student_id": "STU009", "name": "Omkar Patil", "email": "omkar.patil@campus.edu", "branch": "MECH", "cgpa": 7.12, "backlogs": 1, "attendance": 79, "year": 4, "skills": ["AutoCAD", "Python", "MATLAB"], "academic_verified": false },
+    { "student_id": "STU010", "name": "Divya Menon", "email": "divya.menon@campus.edu", "branch": "CSE", "cgpa": 9.31, "backlogs": 0, "attendance": 94, "year": 4, "skills": ["Rust", "C++", "Distributed Systems", "Linux"], "academic_verified": true },
+    { "student_id": "STU011", "name": "Harshvardhan Roy", "email": "harsh.roy@campus.edu", "branch": "IT", "cgpa": 8.40, "backlogs": 0, "attendance": 88, "year": 4, "skills": ["TypeScript", "React", "GraphQL", "Node.js"], "academic_verified": true },
+    { "student_id": "STU012", "name": "Anjali Kapoor", "email": "anjali.kapoor@campus.edu", "branch": "ENTC", "cgpa": 7.65, "backlogs": 0, "attendance": 82, "year": 4, "skills": ["Python", "Verilog", "Embedded C"], "academic_verified": true },
+    { "student_id": "STU013", "name": "Pranav Kulkarni", "email": "pranav.kulkarni@campus.edu", "branch": "CSE", "cgpa": 8.95, "backlogs": 0, "attendance": 90, "year": 4, "skills": ["Java", "Kafka", "Distributed Systems", "AWS"], "academic_verified": true },
+    { "student_id": "STU014", "name": "Meghna Chatterjee", "email": "meghna.chatterjee@campus.edu", "branch": "IT", "cgpa": 6.85, "backlogs": 1, "attendance": 74, "year": 4, "skills": ["HTML", "CSS", "JavaScript"], "academic_verified": true },
+    { "student_id": "STU015", "name": "Raghavendra Bhat", "email": "raghav.bhat@campus.edu", "branch": "CSE", "cgpa": 9.05, "backlogs": 0, "attendance": 93, "year": 4, "skills": ["Python", "PyTorch", "CUDA", "C++"], "academic_verified": true },
+    { "student_id": "STU016", "name": "Tanaya Gokhale", "email": "tanaya.gokhale@campus.edu", "branch": "ELECTRICAL", "cgpa": 7.80, "backlogs": 0, "attendance": 85, "year": 4, "skills": ["MATLAB", "Python", "PLC"], "academic_verified": true },
+    { "student_id": "STU017", "name": "Yashwant Sinha", "email": "yashwant.sinha@campus.edu", "branch": "CSE", "cgpa": 7.50, "backlogs": 0, "attendance": 80, "year": 4, "skills": ["Java", "Spring", "SQL", "Docker"], "academic_verified": true },
+    { "student_id": "STU018", "name": "Kavya Krishnan", "email": "kavya.krishnan@campus.edu", "branch": "IT", "cgpa": 8.75, "backlogs": 0, "attendance": 91, "year": 4, "skills": ["Go", "Python", "Kubernetes", "SQL"], "academic_verified": true },
+    { "student_id": "STU019", "name": "Nikhil Bansal", "email": "nikhil.bansal@campus.edu", "branch": "CSE", "cgpa": 6.95, "backlogs": 2, "attendance": 72, "year": 4, "skills": ["Python", "Flask"], "academic_verified": false },
+    { "student_id": "STU020", "name": "Shruti Hegde", "email": "shruti.hegde@campus.edu", "branch": "ENTC", "cgpa": 8.55, "backlogs": 0, "attendance": 87, "year": 4, "skills": ["C++", "Python", "TensorFlow", "Linux"], "academic_verified": true },
+    { "student_id": "STU021", "name": "Varun Malhotra", "email": "varun.malhotra@campus.edu", "branch": "CSE", "cgpa": 9.65, "backlogs": 0, "attendance": 96, "year": 4, "skills": ["C++", "Rust", "Distributed Systems", "CUDA"], "academic_verified": true },
+    { "student_id": "STU022", "name": "Ishita Bose", "email": "ishita.bose@campus.edu", "branch": "IT", "cgpa": 7.25, "backlogs": 0, "attendance": 78, "year": 4, "skills": ["JavaScript", "React", "SQL"], "academic_verified": true }
+  ],
+  "drives": [
+    {
+      "drive_id": "DRV001",
+      "company": "Helios Compute Systems",
+      "title": "Systems Software Engineer",
+      "criteria": {
+        "min_cgpa": 8.5,
+        "max_backlogs": 0,
+        "allowed_branches": ["CSE", "IT"],
+        "min_attendance": 85,
+        "required_skill_tags": ["C++", "Distributed Systems"]
+      },
+      "seats": 2,
+      "package": "24 LPA",
+      "location": "Bengaluru",
+      "deadline": "2026-12-20T18:00:00.000Z",
+      "description": "Core distributed runtime and high-throughput systems engineering role.",
+      "state": "OPEN",
+      "version": 1
+    },
+    {
+      "drive_id": "DRV002",
+      "company": "Meridian Quant Labs",
+      "title": "Quantitative Platform Developer",
+      "criteria": {
+        "min_cgpa": 8.0,
+        "max_backlogs": 0,
+        "allowed_branches": ["CSE", "IT", "ENTC"],
+        "min_attendance": 80,
+        "required_skill_tags": ["Python", "SQL"]
+      },
+      "seats": 1,
+      "package": "28 LPA",
+      "location": "Mumbai",
+      "deadline": "2026-12-25T18:00:00.000Z",
+      "description": "Low-latency market data pipelines and analytics infrastructure.",
+      "state": "OPEN",
+      "version": 1
+    },
+    {
+      "drive_id": "DRV003",
+      "company": "Nimbus Cloudworks",
+      "title": "Cloud Infrastructure Engineer",
+      "criteria": {
+        "min_cgpa": 7.5,
+        "max_backlogs": 0,
+        "allowed_branches": ["CSE", "IT"],
+        "min_attendance": 80,
+        "required_skill_tags": ["Docker", "Kubernetes"]
+      },
+      "seats": 4,
+      "package": "16 LPA",
+      "location": "Pune",
+      "deadline": "2026-12-28T18:00:00.000Z",
+      "description": "Container orchestration, observability, and platform reliability.",
+      "state": "OPEN",
+      "version": 1
+    },
+    {
+      "drive_id": "DRV004",
+      "company": "Vanguard Silicon",
+      "title": "Embedded AI Engineer",
+      "criteria": {
+        "min_cgpa": 7.5,
+        "max_backlogs": 0,
+        "allowed_branches": ["CSE", "ENTC"],
+        "min_attendance": 75,
+        "required_skill_tags": ["Python", "TensorFlow"]
+      },
+      "seats": 3,
+      "package": "18 LPA",
+      "location": "Hyderabad",
+      "deadline": "2027-01-05T18:00:00.000Z",
+      "description": "Edge inference optimization and neural accelerator tooling.",
+      "state": "OPEN",
+      "version": 1
+    },
+    {
+      "drive_id": "DRV005",
+      "company": "Crestline Enterprise",
+      "title": "Backend Application Engineer",
+      "criteria": {
+        "min_cgpa": 7.0,
+        "max_backlogs": 1,
+        "allowed_branches": ["CSE", "IT", "ENTC", "ELECTRICAL"],
+        "min_attendance": 75,
+        "required_skill_tags": ["Java", "SQL"]
+      },
+      "seats": 6,
+      "package": "11 LPA",
+      "location": "Pune",
+      "deadline": "2027-01-12T18:00:00.000Z",
+      "description": "Enterprise microservices and transactional API platforms.",
+      "state": "OPEN",
+      "version": 1
+    },
+    {
+      "drive_id": "DRV006",
+      "company": "Apex Robotics",
+      "title": "Autonomy Firmware Intern",
+      "criteria": {
+        "min_cgpa": 7.0,
+        "max_backlogs": 0,
+        "allowed_branches": ["MECH", "ENTC", "CSE"],
+        "min_attendance": 75,
+        "required_skill_tags": ["Python"]
+      },
+      "seats": 2,
+      "package": "12 LPA",
+      "location": "Chennai",
+      "deadline": "2027-01-18T18:00:00.000Z",
+      "description": "Control loops, sensor fusion, and simulation tooling.",
+      "state": "DRAFT",
+      "version": 1
+    }
+  ],
+  "applications": []
+}

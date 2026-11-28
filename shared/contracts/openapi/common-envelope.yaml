@@ -1,0 +1,263 @@
+openapi: 3.0.3
+info:
+  title: Placement Platform Shared Envelopes & Schemas
+  version: 1.0.0
+components:
+  parameters:
+    CorrelationId:
+      name: X-Correlation-ID
+      in: header
+      required: false
+      schema:
+        type: string
+        format: uuid
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+    ApiVersion:
+      name: X-API-Version
+      in: header
+      required: false
+      schema:
+        type: string
+        default: v1
+  schemas:
+    Role:
+      type: string
+      enum: [Student, Faculty_TPO, Placement_Admin]
+    ErrorCode:
+      type: string
+      enum:
+        - VALIDATION_ERROR
+        - UNAUTHORIZED
+        - FORBIDDEN
+        - NOT_FOUND
+        - IDEMPOTENCY_CONFLICT
+        - RULE_CONFLICT
+        - STATE_CONFLICT
+        - VERSION_MISMATCH
+        - SLOT_UNAVAILABLE
+        - LOCK_TIMEOUT
+        - RATE_LIMITED
+        - UPSTREAM_UNAVAILABLE
+        - INTERNAL_ERROR
+    ApplicationState:
+      type: string
+      enum:
+        - APPLIED
+        - SCREENING
+        - RULE_EVALUATED
+        - SHORTLISTED
+        - INTERVIEW_SCHEDULED
+        - SELECTED
+        - OFFER_ISSUED
+        - NOT_ELIGIBLE
+        - WAITLISTED
+        - WITHDRAWN
+        - EXPIRED
+        - COMPENSATION_REQUIRED
+    DriveState:
+      type: string
+      enum: [DRAFT, OPEN, CLOSED, ARCHIVED]
+    EligibilityResult:
+      type: string
+      enum: [ELIGIBLE, CONDITIONAL, NOT_ELIGIBLE]
+    ResponseMeta:
+      type: object
+      required: [correlation_id, api_version, timestamp]
+      properties:
+        correlation_id:
+          type: string
+          format: uuid
+        api_version:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+    ErrorDetail:
+      type: object
+      required: [reason]
+      properties:
+        field:
+          type: string
+        reason:
+          type: string
+        message:
+          type: string
+    ErrorEnvelope:
+      type: object
+      required: [error, meta]
+      properties:
+        error:
+          type: object
+          required: [code, message, details]
+          properties:
+            code:
+              $ref: '#/components/schemas/ErrorCode'
+            message:
+              type: string
+            details:
+              type: array
+              items:
+                $ref: '#/components/schemas/ErrorDetail'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+    SuccessEnvelope:
+      type: object
+      required: [data, meta]
+      properties:
+        data: {}
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+    Application:
+      type: object
+      required: [application_id, student_id, drive_id, resume_version, consent, idempotency_key, state, version, created_at, updated_at]
+      properties:
+        application_id:
+          type: string
+        student_id:
+          type: string
+        drive_id:
+          type: string
+        resume_version:
+          type: string
+        consent:
+          type: boolean
+        idempotency_key:
+          type: string
+        state:
+          $ref: '#/components/schemas/ApplicationState'
+        version:
+          type: integer
+        decision_id:
+          type: string
+          nullable: true
+        ranking_id:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    DriveCriteria:
+      type: object
+      required: [min_cgpa, max_backlogs, allowed_branches, min_attendance, required_skill_tags]
+      properties:
+        min_cgpa:
+          type: number
+        max_backlogs:
+          type: integer
+        allowed_branches:
+          type: array
+          items:
+            type: string
+        min_attendance:
+          type: number
+        required_skill_tags:
+          type: array
+          items:
+            type: string
+    Drive:
+      type: object
+      required: [drive_id, company, criteria, seats, package, state, version]
+      properties:
+        drive_id:
+          type: string
+        company:
+          type: string
+        title:
+          type: string
+        criteria:
+          $ref: '#/components/schemas/DriveCriteria'
+        seats:
+          type: integer
+        package:
+          type: string
+        state:
+          $ref: '#/components/schemas/DriveState'
+        version:
+          type: integer
+    StudentProfile:
+      type: object
+      required: [student_id, name, email, branch, cgpa, backlogs, attendance, skills, academic_verified]
+      properties:
+        student_id:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+        branch:
+          type: string
+        cgpa:
+          type: number
+        backlogs:
+          type: integer
+        attendance:
+          type: number
+        skills:
+          type: array
+          items:
+            type: string
+        academic_verified:
+          type: boolean
+    EligibilityDecision:
+      type: object
+      required: [decision_id, request_id, eligibility_result, failed_rules, rule_set_version, lease_id, decision_metrics]
+      properties:
+        decision_id:
+          type: string
+        request_id:
+          type: string
+        eligibility_result:
+          $ref: '#/components/schemas/EligibilityResult'
+        failed_rules:
+          type: array
+          items:
+            type: string
+        rule_set_version:
+          type: string
+        lease_id:
+          type: string
+          nullable: true
+        decision_metrics:
+          type: object
+          required: [evaluation_time_ms, queue_wait_ms]
+          properties:
+            evaluation_time_ms:
+              type: number
+            queue_wait_ms:
+              type: number
+    RankingResult:
+      type: object
+      required: [ranking_id, ordered_candidates, total_score, algorithm, graph_version, tie_break_rule, explored_candidate_count]
+      properties:
+        ranking_id:
+          type: string
+        ordered_candidates:
+          type: array
+          items:
+            type: object
+            required: [student_id, score, rank]
+            properties:
+              student_id:
+                type: string
+              score:
+                type: number
+              rank:
+                type: integer
+        total_score:
+          type: number
+        algorithm:
+          type: string
+        graph_version:
+          type: string
+        tie_break_rule:
+          type: string
+        explored_candidate_count:
+          type: integer

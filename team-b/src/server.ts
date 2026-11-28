@@ -1,0 +1,117 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import express, { Express, Request } from 'express';
+import {
+  API_VERSION,
+  Drive,
+  StudentProfile,
+  createLogger,
+  resolveCorrelationId,
+} from '@placement/shared/commonEnvelope';
+import { ValidationError, errorHandler } from '@placement/shared/errorEnvelope';
+import { sendSuccess } from '@placement/shared/responseEnvelope';
+import { RankingService } from './services/rankingService';
+
+const logger = createLogger('team-b');
+
+function loadSeedIntoRanking(service: RankingService): void {
+  const seedPath = [
+    path.resolve(__dirname, '../../shared/fixtures/seed/seed.json'),
+    path.resolve(__dirname, '../../../shared/fixtures/seed/seed.json'),
+  ].find((p) => fs.existsSync(p));
+  if (!seedPath) return;
+  const raw = JSON.parse(fs.readFileSync(seedPath, 'utf8')) as {
+    students: StudentProfile[];
+    drives: Drive[];
+  };
+  for (const s of raw.students) service.syncStudent(s);
+  for (const d of raw.drives) service.syncDrive(d);
+}
+
+export function createTeamBApp(): { app: Express; rankingService: RankingService } {
+  const app = express();
+  app.use(express.json());
+
+  app.use((req, res, next) => {
+    const cid = resolveCorrelationId(req.header('X-Correlation-ID'));
+    (req as Request & { correlationId: string }).correlationId = cid;
+    res.setHeader('X-Correlation-ID', cid);
+    res.setHeader('X-API-Version', API_VERSION);
+    next();
+  });
+
+  const rankingService = new RankingService();
+  loadSeedIntoRanking(rankingService);
+  const startedAt = Date.now();
+
+  app.get('/healthz', (req, res) => {
+    const cid = (req as Request & { correlationId: string }).correlationId;
+    return sendSuccess(
+      res,
+      {
+        status: 'ok',
+        service: 'team-b',
+        graph_version: String(rankingService.graph.version),
+        uptimeSec: Math.floor((Date.now() - startedAt) / 1000),
+      },
+      cid,
+    );
+  });
+
+  app.put('/internal/v1/profiles/students/:id', (req, res, next) => {
+    try {
+      const cid = (req as unknown as { correlationId: string }).correlationId;
+      const student = { ...req.body, student_id: req.params.id } as StudentProfile;
+      const graph_version = rankingService.syncStudent(student);
+      return sendSuccess(res, { synced: true, graph_version }, cid);
+    } catch (err) {
+      return next(err);
+    }
+  });
+
+  app.put('/internal/v1/profiles/drives/:id', (req, res, next) => {
+    try {
+      const cid = (req as unknown as { correlationId: string }).correlationId;
+      const drive = { ...req.body, drive_id: req.params.id } as Drive;
+      const graph_version = rankingService.syncDrive(drive);
+      return sendSuccess(res, { synced: true, graph_version }, cid);
+    } catch (err) {
+      return next(err);
+    }
+  });
+
+  app.post('/api/v1/rankings/compute', (req, res, next) => {
+    try {
+      const cid = (req as Request & { correlationId: string }).correlationId;
+      const { drive_id, graph_version, algorithm, constraints } = req.body || {};
+      if (!drive_id) throw new ValidationError('drive_id is required');
+      const result = rankingService.computeRanking({ drive_id, graph_version, algorithm, constraints });
+      return sendSuccess(res, result, cid);
+    } catch (err) {
+      return next(err);
+    }
+  });
+
+  app.get('/api/v1/rankings/suggestions', (req, res) => {
+    const cid = (req as Request & { correlationId: string }).correlationId;
+    const prefix = String(req.query.prefix || '');
+    const suggestions = rankingService.trie.suggest(prefix, 10);
+    return sendSuccess(res, { prefix, suggestions }, cid);
+  });
+
+  app.get('/api/v1/analytics/cohort', (req, res) => {
+    const cid = (req as Request & { correlationId: string }).correlationId;
+    return sendSuccess(res, rankingService.getCohortAnalytics(), cid);
+  });
+
+  app.use(errorHandler);
+  return { app, rankingService };
+}
+
+if (require.main === module) {
+  const { app } = createTeamBApp();
+  const port = Number(process.env.TEAM_B_PORT || process.env.PORT || 3002);
+  app.listen(port, () => {
+    logger.info({ port }, 'Team B Ranking & Analytics Service listening');
+  });
+}

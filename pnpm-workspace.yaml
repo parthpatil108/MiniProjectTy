@@ -1,0 +1,11 @@
+packages:
+  - 'shared'
+  - 'team-a'
+  - 'team-b'
+  - 'team-c'
+  - 'team-d'
+
+onlyBuiltDependencies:
+  - 'esbuild'
+
+verifyDepsBeforeRun: false

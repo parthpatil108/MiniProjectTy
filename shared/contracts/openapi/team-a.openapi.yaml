@@ -1,0 +1,119 @@
+openapi: 3.0.3
+info:
+  title: Team A — Eligibility & Scheduling Service
+  version: 1.0.0
+paths:
+  /healthz:
+    get:
+      summary: Service health check
+      responses:
+        '200':
+          description: Service is healthy
+  /api/v1/eligibility/requests:
+    post:
+      summary: Submit an eligibility evaluation request
+      parameters:
+        - $ref: './common-envelope.yaml#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [application_id, student_id, drive_id]
+              properties:
+                request_id:
+                  type: string
+                application_id:
+                  type: string
+                student_id:
+                  type: string
+                drive_id:
+                  type: string
+                rule_set_version:
+                  type: string
+                priority:
+                  type: string
+                  enum: [NORMAL, HIGH]
+                strategy:
+                  type: string
+                  enum: [DECISION_TREE, SEQUENTIAL_AND, WEIGHTED_PRIORITY]
+      responses:
+        '202':
+          description: Eligibility request accepted
+          content:
+            application/json:
+              schema:
+                $ref: './common-envelope.yaml#/components/schemas/SuccessEnvelope'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: './common-envelope.yaml#/components/schemas/ErrorEnvelope'
+  /api/v1/eligibility/requests/{id}:
+    get:
+      summary: Poll eligibility decision for a request
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Eligibility decision
+          content:
+            application/json:
+              schema:
+                $ref: './common-envelope.yaml#/components/schemas/SuccessEnvelope'
+        '404':
+          description: Request not found
+  /internal/v1/locks/acquire:
+    post:
+      summary: Acquire an interview slot lease
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [slot_id, owner_id]
+              properties:
+                slot_id:
+                  type: string
+                owner_id:
+                  type: string
+                ttl_ms:
+                  type: integer
+      responses:
+        '200':
+          description: Lease acquired
+        '409':
+          description: Slot unavailable
+        '423':
+          description: Deadlock or lock timeout
+  /internal/v1/locks/{leaseId}:
+    delete:
+      summary: Idempotent release of a slot lease
+      parameters:
+        - name: leaseId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Lease released (or already released)
+  /api/v1/eligibility/metrics:
+    get:
+      summary: Queue, lock, and evaluation telemetry
+      responses:
+        '200':
+          description: Metrics snapshot
+  /api/v1/eligibility/stream:
+    get:
+      summary: SSE stream of eligibility and scheduler events
+      responses:
+        '200':
+          description: text/event-stream

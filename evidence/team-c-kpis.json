@@ -1,0 +1,12 @@
+{
+  "generatedAt": "2026-11-28T15:36:27.262Z",
+  "teamC": {
+    "indexedLookupUsedIndex": true,
+    "indexedLookupMs": 0.424,
+    "fullScanUsedIndex": false,
+    "fullScanMs": 4.794,
+    "commitLatencyP95Ms": 3.547,
+    "walCurrentLsn": 79,
+    "checkpointLsn": 79
+  }
+}

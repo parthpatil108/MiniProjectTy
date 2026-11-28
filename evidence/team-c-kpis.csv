@@ -1,0 +1,5 @@
+metric,value,unit
+indexed_lookup_ms,0.424,ms
+full_scan_ms,4.794,ms
+commit_latency_p95_ms,3.547,ms
+wal_current_lsn,79,lsn

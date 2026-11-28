@@ -1,0 +1,163 @@
+openapi: 3.0.3
+info:
+  title: Team C — Placement System of Record (Custom DBMS)
+  version: 1.0.0
+paths:
+  /healthz:
+    get:
+      summary: Health check
+      responses:
+        '200':
+          description: Healthy
+  /api/v1/students:
+    get:
+      summary: List students
+      responses:
+        '200':
+          description: Student list
+    post:
+      summary: Create a student profile
+      responses:
+        '201':
+          description: Student created
+  /api/v1/students/{id}:
+    get:
+      summary: Get student by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Student detail
+        '404':
+          description: Not found
+    patch:
+      summary: Update student profile
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Updated student
+  /api/v1/drives:
+    get:
+      summary: List drives
+      responses:
+        '200':
+          description: Drive list
+    post:
+      summary: Create a drive
+      responses:
+        '201':
+          description: Drive created
+  /api/v1/drives/{id}/criteria:
+    get:
+      summary: Get drive eligibility criteria
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Drive criteria
+  /internal/v1/drives/{id}:
+    patch:
+      summary: Update drive criteria or seats with expectedVersion check
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Drive updated
+        '409':
+          description: Version mismatch
+  /api/v1/applications:
+    get:
+      summary: List applications
+      responses:
+        '200':
+          description: Application list
+    post:
+      summary: Submit an application (requires Idempotency-Key)
+      parameters:
+        - $ref: './common-envelope.yaml#/components/parameters/IdempotencyKey'
+      responses:
+        '201':
+          description: Application created
+        '409':
+          description: Idempotency conflict or state conflict
+  /api/v1/applications/{id}:
+    get:
+      summary: Get application with cached decision & ranking
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Application detail
+  /api/v1/applications/{id}/withdraw:
+    post:
+      summary: Withdraw an application
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Withdrawn
+        '409':
+          description: State conflict
+  /internal/v1/offers/commit:
+    post:
+      summary: Atomically commit offer (application state + seat decrement + audit + outbox)
+      responses:
+        '200':
+          description: Offer committed
+        '409':
+          description: Version mismatch, state conflict, or slot unavailable
+  /internal/v1/offers/compensate:
+    post:
+      summary: Compensate a failed offer commit
+      responses:
+        '200':
+          description: Compensation completed
+  /api/v1/audit:
+    get:
+      summary: Query audit log
+      responses:
+        '200':
+          description: Audit entries
+  /api/v1/reports/placement-performance:
+    get:
+      summary: Placement performance report
+      responses:
+        '200':
+          description: Report aggregate
+  /internal/v1/recovery/verify:
+    post:
+      summary: Verify WAL checkpoint and audit reconciliation
+      responses:
+        '200':
+          description: Recovery verification result
+  /internal/v1/outbox/stream:
+    get:
+      summary: Resumable SSE stream of committed outbox events
+      responses:
+        '200':
+          description: text/event-stream
