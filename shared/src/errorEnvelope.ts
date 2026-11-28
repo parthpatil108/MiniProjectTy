@@ -1,3 +1,4 @@
+// Shared error classes and Express error middleware that format every failure into the standard error envelope.
 import { NextFunction, Request, Response } from 'express';
 import {
   API_VERSION,
@@ -6,10 +7,8 @@ import {
   ERROR_HTTP_STATUS,
   ErrorCode,
   ErrorDetail,
-  createLogger,
+  log,
 } from './commonEnvelope';
-
-const fallbackLogger = createLogger('error-handler');
 
 export class AppError extends Error {
   public readonly code: ErrorCode;
@@ -141,6 +140,6 @@ export function errorHandler(
   if (err instanceof AppError) {
     return sendError(res, err.code, err.message, correlationId, err.details, err.statusCode);
   }
-  fallbackLogger.error({ correlation_id: correlationId, err }, 'Unhandled error');
+  log('error-handler', 'error', 'Unhandled error', correlationId, err);
   return sendError(res, ERROR_CODES.INTERNAL_ERROR, 'An unexpected error occurred', correlationId, [], 500);
 }

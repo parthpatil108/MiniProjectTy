@@ -1,3 +1,4 @@
+// Team D (UI): Root React component handling hash routing, session state, and SSE connection.
 import React, { useEffect, useState } from 'react';
 import { PORTAL_ROLES, SessionUser, getStoredUser, portalApi } from './portalApi';
 import { AnalyticsView } from './components/AnalyticsView';

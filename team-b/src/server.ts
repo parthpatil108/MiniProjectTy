@@ -1,3 +1,5 @@
+// Team B: Express server for candidate ranking, skill autocomplete, and cohort analytics.
+// Listens on port 3002 and receives profile sync updates from Team C.
 import fs from 'node:fs';
 import path from 'node:path';
 import express, { Express, Request } from 'express';
@@ -5,14 +7,12 @@ import {
   API_VERSION,
   Drive,
   StudentProfile,
-  createLogger,
+  log,
   resolveCorrelationId,
-} from '@placement/shared/commonEnvelope';
-import { ValidationError, errorHandler } from '@placement/shared/errorEnvelope';
-import { sendSuccess } from '@placement/shared/responseEnvelope';
+} from '../../shared/src/commonEnvelope';
+import { ValidationError, errorHandler } from '../../shared/src/errorEnvelope';
+import { sendSuccess } from '../../shared/src/responseEnvelope';
 import { RankingService } from './services/rankingService';
-
-const logger = createLogger('team-b');
 
 function loadSeedIntoRanking(service: RankingService): void {
   const seedPath = [
@@ -112,6 +112,6 @@ if (require.main === module) {
   const { app } = createTeamBApp();
   const port = Number(process.env.TEAM_B_PORT || process.env.PORT || 3002);
   app.listen(port, () => {
-    logger.info({ port }, 'Team B Ranking & Analytics Service listening');
+    log('team-b', 'info', `Team B Ranking & Analytics Service listening on port ${port}`);
   });
 }

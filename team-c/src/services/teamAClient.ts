@@ -1,6 +1,6 @@
-import { EligibilityDecision, createLogger } from '@placement/shared/commonEnvelope';
-
-const logger = createLogger('team-c:teamAClient');
+// Team C (L2 Outbound Client): HTTP client for calling Team A eligibility and lock-release APIs.
+// Propagates X-Correlation-ID and Authorization headers on every call.
+import { EligibilityDecision, log } from '../../../shared/src/commonEnvelope';
 
 export class TeamAClient {
   private readonly baseUrl: string;
@@ -74,7 +74,7 @@ export class TeamAClient {
       const json = (await res.json()) as { data: EligibilityDecision };
       return json.data;
     } catch (err) {
-      logger.warn({ correlation_id: correlationId, err }, 'Failed polling Team A decision');
+      log('team-c:teamAClient', 'warn', 'Failed polling Team A decision', correlationId, err);
       return null;
     } finally {
       clearTimeout(timer);
@@ -95,10 +95,10 @@ export class TeamAClient {
         signal: controller.signal,
       });
       if (!res.ok) {
-        logger.warn({ correlation_id: correlationId, leaseId, status: res.status }, 'Lease release non-OK');
+        log('team-c:teamAClient', 'warn', `Lease release ${leaseId} returned ${res.status}`, correlationId);
       }
     } catch (err) {
-      logger.warn({ correlation_id: correlationId, leaseId, err }, 'Lease release failed');
+      log('team-c:teamAClient', 'warn', `Lease release ${leaseId} failed`, correlationId, err);
     } finally {
       clearTimeout(timer);
     }

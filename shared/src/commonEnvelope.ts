@@ -1,5 +1,5 @@
+// Shared domain types, role/state constants, JWT helpers, and plain console logger used by all four teams.
 import crypto from 'node:crypto';
-import pino, { Logger } from 'pino';
 import { v4 as uuidv4, validate as uuidValidate } from 'uuid';
 
 export const API_VERSION = 'v1';
@@ -251,14 +251,17 @@ export interface TokenPayload {
   exp: number;
 }
 
-export function createLogger(service: string): Logger {
-  return pino({
-    name: service,
-    level: process.env.LOG_LEVEL || (process.env.NODE_ENV === 'test' ? 'silent' : 'info'),
-    formatters: {
-      level: (label) => ({ level: label }),
-    },
-  });
+export function log(
+  service: string,
+  level: 'info' | 'warn' | 'error',
+  message: string,
+  correlationId?: string,
+  extra?: unknown,
+): void {
+  if (process.env.NODE_ENV === 'test') return;
+  const line = `[${new Date().toISOString()}] [${service}] [${level.toUpperCase()}]${correlationId ? ` [cid=${correlationId}]` : ''} ${message}`;
+  if (extra !== undefined) console.log(line, extra);
+  else console.log(line);
 }
 
 export function resolveCorrelationId(headerValue?: string | string[]): string {

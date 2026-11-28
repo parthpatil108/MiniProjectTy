@@ -1,5 +1,6 @@
+// Team D (UI): Lists applications with withdraw (Student) and legal state-transition buttons (TPO/Admin).
 import React, { useEffect, useState } from 'react';
-import type { Application, ApplicationState } from '@placement/shared/commonEnvelope';
+import type { Application, ApplicationState } from '../../../shared/src/commonEnvelope';
 import {
   PORTAL_ROLES,
   PORTAL_TRANSITIONS,

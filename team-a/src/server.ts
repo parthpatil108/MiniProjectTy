@@ -1,3 +1,5 @@
+// Team A: Express server for eligibility rule evaluation, request queues, and slot lease locks.
+// Listens on port 3001 and is called by Team C and Team D.
 import fs from 'node:fs';
 import path from 'node:path';
 import express, { Express, Request } from 'express';
@@ -11,17 +13,15 @@ import {
   QueuePolicy,
   RuleChainingStrategy,
   StudentProfile,
-  createLogger,
+  log,
   resolveCorrelationId,
-} from '@placement/shared/commonEnvelope';
-import { NotFoundError, ValidationError, errorHandler } from '@placement/shared/errorEnvelope';
-import { sendSuccess } from '@placement/shared/responseEnvelope';
+} from '../../shared/src/commonEnvelope';
+import { NotFoundError, ValidationError, errorHandler } from '../../shared/src/errorEnvelope';
+import { sendSuccess } from '../../shared/src/responseEnvelope';
 import { SlotLockManager } from './locks/slotLockManager';
 import { createQueue } from './queue/queues';
 import { evaluateEligibility } from './rules/ruleEngine';
 import { EligibilityTelemetry } from './telemetry/metrics';
-
-const logger = createLogger('team-a');
 
 interface SeedData {
   students: StudentProfile[];
@@ -238,6 +238,6 @@ if (require.main === module) {
   const { app } = createTeamAApp();
   const port = Number(process.env.TEAM_A_PORT || process.env.PORT || 3001);
   app.listen(port, () => {
-    logger.info({ port }, 'Team A Eligibility & Scheduling Service listening');
+    log('team-a', 'info', `Team A Eligibility & Scheduling Service listening on port ${port}`);
   });
 }

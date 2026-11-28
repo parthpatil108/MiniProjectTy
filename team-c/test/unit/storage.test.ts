@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { VersionMismatchError } from '@placement/shared/errorEnvelope';
+import { VersionMismatchError } from '../../../shared/src/errorEnvelope';
 import { StorageManager } from '../../src/storage/storageManager';
 
 describe('StorageManager & Table', () => {

@@ -1,6 +1,8 @@
+// Team C (L1 API): HTTP routes for listing, creating, and updating recruitment drives.
+// Supports optimistic concurrency checks via expectedVersion on internal updates.
 import { Router } from 'express';
-import { ROLES } from '@placement/shared/commonEnvelope';
-import { sendSuccess } from '@placement/shared/responseEnvelope';
+import { ROLES } from '../../../shared/src/commonEnvelope';
+import { sendSuccess } from '../../../shared/src/responseEnvelope';
 import { MasterDataService } from '../services/masterDataService';
 import { AuthenticatedRequest, optionalAuth, requireAuth, requireRole } from './middleware/auth';
 import { requireFields } from './middleware/schemaValidate';

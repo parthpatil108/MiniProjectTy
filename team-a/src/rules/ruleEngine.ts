@@ -1,10 +1,12 @@
+// Team A: Evaluates student profiles against drive criteria using three rule-chaining strategies.
+// Supports Decision Tree, Sequential AND, and Weighted Priority scoring.
 import {
   DriveCriteria,
   ELIGIBILITY_RESULTS,
   EligibilityResult,
   RuleChainingStrategy,
   StudentProfile,
-} from '@placement/shared/commonEnvelope';
+} from '../../../shared/src/commonEnvelope';
 
 export interface RuleEvaluationOutput {
   eligibility_result: EligibilityResult;

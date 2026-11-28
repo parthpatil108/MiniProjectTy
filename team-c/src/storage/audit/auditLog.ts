@@ -1,3 +1,5 @@
+// Team C (L5 Storage): Append-only writer/reader for audit.jsonl and outbox.jsonl.
+// Assigns a monotonic sequence number to outbox events for resumable SSE.
 import fs from 'node:fs';
 import path from 'node:path';
 

@@ -1,3 +1,5 @@
+// Team C (L5 Storage): Helpers that attach _id, _version, _createdAt, and _updatedAt to every record.
+// Bumps _version on every update for optimistic concurrency control.
 import { v4 as uuidv4 } from 'uuid';
 
 export interface DbRecord extends Record<string, unknown> {

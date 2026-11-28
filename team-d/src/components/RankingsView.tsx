@@ -1,5 +1,6 @@
+// Team D (UI): Lets users compute and inspect candidate rankings from Team B.
 import React, { useEffect, useState } from 'react';
-import { Drive, RankingResult } from '@placement/shared/commonEnvelope';
+import { Drive, RankingResult } from '../../../shared/src/commonEnvelope';
 import { PortalApiError, portalApi } from '../portalApi';
 
 export const RankingsView: React.FC = () => {

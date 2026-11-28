@@ -1,6 +1,8 @@
+// Team C (L1 API): HTTP routes for submitting, listing, viewing, and withdrawing applications.
+// Delegates all business logic to ApplicationService (L2).
 import { Router } from 'express';
-import { ROLES } from '@placement/shared/commonEnvelope';
-import { sendSuccess } from '@placement/shared/responseEnvelope';
+import { ROLES } from '../../../shared/src/commonEnvelope';
+import { sendSuccess } from '../../../shared/src/responseEnvelope';
 import { ApplicationService } from '../services/applicationService';
 import { AuthenticatedRequest, requireAuth, requireRole } from './middleware/auth';
 import { requireIdempotencyKey } from './middleware/idempotency';

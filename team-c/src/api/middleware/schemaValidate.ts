@@ -1,6 +1,8 @@
+// Team C (L1 API): Simple middleware that checks required JSON body fields.
+// Returns a standard VALIDATION_ERROR (400) if any required field is missing.
 import { NextFunction, Request, Response } from 'express';
-import { ErrorDetail } from '@placement/shared/commonEnvelope';
-import { ValidationError } from '@placement/shared/errorEnvelope';
+import { ErrorDetail } from '../../../../shared/src/commonEnvelope';
+import { ValidationError } from '../../../../shared/src/errorEnvelope';
 
 export function requireFields(fields: string[]) {
   return (req: Request, _res: Response, next: NextFunction): void => {

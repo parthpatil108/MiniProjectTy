@@ -1,3 +1,5 @@
+// Team C (L5 Storage): Executes filter, range, sort, and limit queries against tables.
+// Uses Hash or B+Tree indexes when available, otherwise falls back to a full scan.
 import { IndexKey } from './indexes/bplustree';
 import { DbRecord } from './recordFormat';
 import { StorageManager } from './storageManager';
@@ -18,6 +20,7 @@ export interface QueryResult {
 export class QueryProcessor {
   constructor(private readonly storage: StorageManager) {}
 
+  // Uses a Hash or B+Tree index when the filter/range matches an indexed field; otherwise scans all rows.
   find(tableName: string, options: QueryOptions = {}): QueryResult {
     const table = this.storage.getTable(tableName);
     const filter = options.filter || {};

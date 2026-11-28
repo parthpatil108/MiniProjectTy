@@ -1,3 +1,4 @@
+// Team D (UI): Shows real-time outbox events streamed from Team C via the BFF SSE bridge.
 import React from 'react';
 
 export interface LiveEventItem {

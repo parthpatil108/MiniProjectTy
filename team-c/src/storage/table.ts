@@ -1,6 +1,8 @@
+// Team C (L5 Storage): Manages one JSON-backed table and keeps its Hash and B+Tree indexes in sync.
+// Checks expectedVersion on updates/deletes and writes JSON files only at checkpoint.
 import fs from 'node:fs';
 import path from 'node:path';
-import { VersionMismatchError } from '@placement/shared/errorEnvelope';
+import { VersionMismatchError } from '../../../shared/src/errorEnvelope';
 import { INDEX_CONFIG } from '../config/indexConfig';
 import { BPlusTree, IndexKey } from './indexes/bplustree';
 import { HashIndex } from './indexes/hashIndex';

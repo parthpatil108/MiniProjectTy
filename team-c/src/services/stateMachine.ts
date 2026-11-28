@@ -1,5 +1,7 @@
-import { ApplicationState, VALID_TRANSITIONS } from '@placement/shared/commonEnvelope';
-import { StateConflictError } from '@placement/shared/errorEnvelope';
+// Team C (L2 Service): Enforces the legal application state transition table.
+// Rejects any invalid transition with a STATE_CONFLICT (409) error.
+import { ApplicationState, VALID_TRANSITIONS } from '../../../shared/src/commonEnvelope';
+import { StateConflictError } from '../../../shared/src/errorEnvelope';
 
 export class StateMachine {
   isValidTransition(from: string, to: string): boolean {

@@ -1,5 +1,7 @@
+// Team C (L2 Service): Manages student and drive CRUD inside transactions.
+// Pushes best-effort profile updates to Team B after each commit.
 import { v4 as uuidv4 } from 'uuid';
-import { NotFoundError, ValidationError } from '@placement/shared/errorEnvelope';
+import { NotFoundError, ValidationError } from '../../../shared/src/errorEnvelope';
 import { QueryProcessor } from '../storage/queryProcessor';
 import { DbRecord } from '../storage/recordFormat';
 import { TransactionManager } from '../txn/transactionManager';

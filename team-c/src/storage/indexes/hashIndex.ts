@@ -1,3 +1,5 @@
+// Team C (L5 Storage): Hand-written Hash Index using FNV-1a hashing and bucket chaining.
+// Automatically doubles capacity and rehashes when load factor exceeds 0.75.
 export interface HashBucketEntry {
   key: string;
   recordIds: Set<string>;
@@ -90,6 +92,7 @@ export class HashIndex {
     return { capacity: this.capacity, size: this.size, loadFactor: this.loadFactor(), collisions };
   }
 
+  // Doubles the bucket array and re-inserts all entries when load factor crosses 0.75.
   private _rehash(): void {
     const oldBuckets = this.buckets;
     this.capacity *= 2;

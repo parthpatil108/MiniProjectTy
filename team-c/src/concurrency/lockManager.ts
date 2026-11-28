@@ -1,4 +1,6 @@
-import { LockTimeoutError } from '@placement/shared/errorEnvelope';
+// Team C (L4 Concurrency): Implements Strict 2PL shared (S) and exclusive (X) record locks.
+// Uses a wait-for graph to detect deadlocks and abort the youngest transaction.
+import { LockTimeoutError } from '../../../shared/src/errorEnvelope';
 import { WaitForGraph } from './waitForGraph';
 
 export type LockMode = 'S' | 'X';
@@ -47,6 +49,7 @@ export class LockManager {
     this.waitForGraph.registerTransaction(txnId);
   }
 
+  // Acquires an S or X lock; if blocked, checks the wait-for graph for deadlocks and aborts the youngest txn.
   acquire(txnId: string, table: string, recordId: string, mode: LockMode): Promise<void> {
     const lockKey = LockManager.key(table, recordId);
     this.waitForGraph.registerTransaction(txnId);
@@ -93,6 +96,7 @@ export class LockManager {
     });
   }
 
+  // Releases all locks held by a finished transaction and wakes up waiting transactions in FIFO order.
   releaseAll(txnId: string): void {
     this.waitForGraph.removeTransaction(txnId);
     for (const [lockKey, entry] of this.locks.entries()) {

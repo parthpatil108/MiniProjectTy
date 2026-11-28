@@ -1,3 +1,5 @@
+// Helper functions to wrap successful API responses in the standard { data, meta } envelope.
+// Used by every Express route across Teams A, B, C, and D.
 import { Response } from 'express';
 import { API_VERSION, ApiSuccessEnvelope } from './commonEnvelope';
 

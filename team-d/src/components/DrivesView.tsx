@@ -1,5 +1,6 @@
+// Team D (UI): Lists campus drives with criteria and an Apply button for Students.
 import React, { useEffect, useState } from 'react';
-import type { Drive } from '@placement/shared/commonEnvelope';
+import type { Drive } from '../../../shared/src/commonEnvelope';
 import { PORTAL_ROLES, PortalApiError, SessionUser, portalApi } from '../portalApi';
 
 export const DrivesView: React.FC<{ user: SessionUser }> = ({ user }) => {

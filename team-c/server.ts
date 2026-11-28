@@ -1,14 +1,16 @@
+// Team C: Express entry point wiring the 5-layer custom DBMS (L1 API -> L5 Storage).
+// Listens on port 3003 and auto-seeds if data/ is empty.
 import fs from 'node:fs';
 import path from 'node:path';
 import express, { Express } from 'express';
-import { createLogger } from '@placement/shared/commonEnvelope';
-import { sendSuccess } from '@placement/shared/responseEnvelope';
+import { log } from '../shared/src/commonEnvelope';
+import { errorHandler } from '../shared/src/errorEnvelope';
+import { sendSuccess } from '../shared/src/responseEnvelope';
 import { seedDatabase } from './seed/seedData';
 import { createApplicationsRouter } from './src/api/applications.routes';
 import { createAuditRouter } from './src/api/audit.routes';
 import { createDrivesRouter } from './src/api/drives.routes';
 import { correlationIdMiddleware, CorrelatedRequest } from './src/api/middleware/correlationId';
-import { errorEnvelopeMiddleware } from './src/api/middleware/errorEnvelope';
 import { createOffersRouter } from './src/api/offers.routes';
 import { createReportsRouter } from './src/api/reports.routes';
 import { createStudentsRouter } from './src/api/students.routes';
@@ -21,8 +23,6 @@ import { OutboxPublisher } from './src/services/outboxPublisher';
 import { QueryProcessor } from './src/storage/queryProcessor';
 import { StorageManager } from './src/storage/storageManager';
 import { TransactionManager } from './src/txn/transactionManager';
-
-const logger = createLogger('team-c');
 
 export interface TeamCContext {
   app: Express;
@@ -65,7 +65,7 @@ export function createTeamCApp(dataDir = path.resolve(process.cwd(), 'data')): T
   app.use(createOffersRouter(offerService));
   app.use(createAuditRouter(auditService, outboxPublisher));
   app.use(createReportsRouter(auditService));
-  app.use(errorEnvelopeMiddleware);
+  app.use(errorHandler);
 
   return { app, storage, lockManager, txnManager, queryProcessor };
 }
@@ -84,13 +84,13 @@ async function start() {
   const { app } = createTeamCApp(dataDir);
   const port = Number(process.env.TEAM_C_PORT || process.env.PORT || 3003);
   app.listen(port, () => {
-    logger.info({ port }, 'Team C System of Record listening');
+    log('team-c', 'info', `Team C System of Record listening on port ${port}`);
   });
 }
 
 if (require.main === module) {
   start().catch((err) => {
-    logger.error({ err }, 'Team C failed to start');
+    log('team-c', 'error', 'Team C failed to start', undefined, err);
     process.exit(1);
   });
 }

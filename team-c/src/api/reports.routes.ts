@@ -1,6 +1,8 @@
+// Team C (L1 API): HTTP route for the placement performance summary report.
+// Aggregates application and offer counts by company and department.
 import { Router } from 'express';
-import { ROLES } from '@placement/shared/commonEnvelope';
-import { sendSuccess } from '@placement/shared/responseEnvelope';
+import { ROLES } from '../../../shared/src/commonEnvelope';
+import { sendSuccess } from '../../../shared/src/responseEnvelope';
 import { AuditService } from '../services/auditService';
 import { AuthenticatedRequest, requireAuth, requireRole } from './middleware/auth';
 

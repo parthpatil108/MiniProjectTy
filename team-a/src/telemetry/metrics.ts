@@ -1,3 +1,5 @@
+// Team A: Collects evaluation latency/counts and streams live eligibility events over SSE.
+// Exposes metrics to the Team D dashboard.
 import { Request, Response } from 'express';
 
 export interface TelemetryEvent {

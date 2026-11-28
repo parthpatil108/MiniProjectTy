@@ -1,3 +1,5 @@
+// Team C (L5 Storage): Hand-written B+Tree index with linked leaves for fast range queries.
+// Supports configurable order, node splitting, and borrow/merge on delete.
 export type IndexKey = string | number;
 
 export interface BPlusInternalNode {
@@ -93,6 +95,7 @@ export class BPlusTree {
     return this._splitInternal(node);
   }
 
+  // Splits a full leaf into two halves, keeps both linked, and copies the first key of the right leaf upward.
   private _splitLeaf(leaf: BPlusLeafNode): { promotedKey: IndexKey; right: BPlusLeafNode } {
     const mid = Math.ceil(leaf.keys.length / 2);
     const right: BPlusLeafNode = {
@@ -105,6 +108,7 @@ export class BPlusTree {
     return { promotedKey: right.keys[0], right };
   }
 
+  // Splits a full internal node into two and pushes its middle key up to the parent.
   private _splitInternal(node: BPlusInternalNode): { promotedKey: IndexKey; right: BPlusInternalNode } {
     const mid = Math.floor(node.keys.length / 2);
     const promotedKey = node.keys[mid];
@@ -125,6 +129,7 @@ export class BPlusTree {
     return new Set();
   }
 
+  // Walks down to the first leaf >= low, then follows leaf.next pointers until keys exceed high.
   rangeQuery(low?: IndexKey | null, high?: IndexKey | null): Set<string> {
     const result = new Set<string>();
     let leaf: BPlusLeafNode | null =
@@ -178,6 +183,7 @@ export class BPlusTree {
     return true;
   }
 
+  // Fixes an underflowing child by borrowing a key from a sibling or merging two siblings together.
   private _rebalanceChild(parent: BPlusInternalNode, idx: number): void {
     const child = parent.children[idx];
     const left = idx > 0 ? parent.children[idx - 1] : null;

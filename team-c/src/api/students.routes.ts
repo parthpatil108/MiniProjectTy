@@ -1,6 +1,8 @@
+// Team C (L1 API): HTTP routes for listing, creating, reading, and updating student profiles.
+// Delegates persistence and Team B sync to MasterDataService (L2).
 import { Router } from 'express';
-import { ROLES } from '@placement/shared/commonEnvelope';
-import { sendSuccess } from '@placement/shared/responseEnvelope';
+import { ROLES } from '../../../shared/src/commonEnvelope';
+import { sendSuccess } from '../../../shared/src/responseEnvelope';
 import { MasterDataService } from '../services/masterDataService';
 import { AuthenticatedRequest, requireAuth, requireRole } from './middleware/auth';
 import { requireFields } from './middleware/schemaValidate';

@@ -1,5 +1,7 @@
+// Team A: Manages temporary interview-slot leases and detects deadlocks with a wait-for graph.
+// Prevents two students from booking the same interview slot at the same time.
 import { v4 as uuidv4 } from 'uuid';
-import { LockTimeoutError, SlotUnavailableError } from '@placement/shared/errorEnvelope';
+import { LockTimeoutError, SlotUnavailableError } from '../../../shared/src/errorEnvelope';
 
 export interface SlotLease {
   lease_id: string;
@@ -15,6 +17,7 @@ export class SlotLockManager {
   private readonly waitFor = new Map<string, Set<string>>();
   public readonly detectedDeadlocks: string[][] = [];
 
+  // Grants an exclusive lease for an interview slot, or throws LockTimeoutError if a wait-for cycle is found.
   acquireLease(slotId: string, ownerId: string, ttlMs = 30000): SlotLease {
     this._purgeExpired();
 

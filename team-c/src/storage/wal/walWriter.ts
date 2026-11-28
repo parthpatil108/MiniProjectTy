@@ -1,3 +1,5 @@
+// Team C (L5 Storage): Write-Ahead Log (wal.log) and checkpoint tracker (wal.checkpoint).
+// Flushes every change and COMMIT/ABORT marker to disk with fsync before tables are updated.
 import fs from 'node:fs';
 import path from 'node:path';
 import { DbRecord } from '../recordFormat';

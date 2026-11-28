@@ -1,3 +1,5 @@
+// Team C (L4 Concurrency): Tracks which transaction is waiting on which lock holder.
+// Runs DFS cycle detection to find deadlocks and pick the youngest victim.
 export class WaitForGraph {
   private readonly edges = new Map<string, Set<string>>();
   private readonly startedAt = new Map<string, number>();

@@ -1,3 +1,5 @@
+// Team B: Self-balancing AVL tree + hash bucket index for fast candidate shortlist lookups.
+// Kept separate from Team C storage indexes and owned solely by Team B.
 interface AvlNode {
   key: number; // score
   studentIds: Set<string>;

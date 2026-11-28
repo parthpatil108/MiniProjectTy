@@ -1,5 +1,5 @@
-import { APPLICATION_STATES, VALID_TRANSITIONS } from '@placement/shared/commonEnvelope';
-import { StateConflictError } from '@placement/shared/errorEnvelope';
+import { APPLICATION_STATES, VALID_TRANSITIONS } from '../../../shared/src/commonEnvelope';
+import { StateConflictError } from '../../../shared/src/errorEnvelope';
 import { stateMachine } from '../../src/services/stateMachine';
 
 describe('Application StateMachine (doc 01 §1.4)', () => {

@@ -1,5 +1,6 @@
+// Team D (UI): Main overview page showing KPI cards and active recruitment drives.
 import React, { useEffect, useState } from 'react';
-import { Application, Drive } from '@placement/shared/commonEnvelope';
+import { Application, Drive } from '../../../shared/src/commonEnvelope';
 import { PortalApiError, portalApi } from '../portalApi';
 
 export const DashboardView: React.FC<{ onNavigate: (path: string) => void }> = ({ onNavigate }) => {

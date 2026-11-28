@@ -1,3 +1,5 @@
+// Team C (L5 Storage): Coordinates in-memory tables, WAL recovery, periodic checkpoints, and caches.
+// Only L3 TransactionManager and L5 QueryProcessor call this layer.
 import fs from 'node:fs';
 import path from 'node:path';
 import { INDEX_CONFIG } from '../config/indexConfig';

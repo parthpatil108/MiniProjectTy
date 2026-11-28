@@ -1,5 +1,6 @@
+// Team D (UI): Shared page shell with top bar, role-based sidebar drawer, live status pill, and footer.
 import React, { useEffect, useState } from 'react';
-import type { UserRole } from '@placement/shared/commonEnvelope';
+import type { UserRole } from '../../../shared/src/commonEnvelope';
 import { PORTAL_ROLES, SessionUser } from '../portalApi';
 
 interface NavItem {

@@ -1,4 +1,6 @@
-import { QueuePolicy } from '@placement/shared/commonEnvelope';
+// Team A: Scheduling queue variants (FIFO, Circular, Priority, and Binary Heap with aging).
+// Controls the order in which incoming eligibility requests are evaluated.
+import { QueuePolicy } from '../../../shared/src/commonEnvelope';
 
 export interface QueueItem<T> {
   id: string;

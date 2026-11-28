@@ -1,3 +1,4 @@
+// Team D (UI): Fetch wrapper for BFF endpoints that maps every backend error code to a user action.
 import type {
   Application,
   ApplicationState,
@@ -6,7 +7,7 @@ import type {
   RankingResult,
   StudentProfile,
   UserRole,
-} from '@placement/shared/commonEnvelope';
+} from '../../shared/src/commonEnvelope';
 
 export const PORTAL_ROLES = {
   STUDENT: 'Student',

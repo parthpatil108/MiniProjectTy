@@ -1,3 +1,5 @@
+// Team C (L2 Service): Queries audit.jsonl, computes placement reports, and verifies WAL recovery.
+// Keeps all reporting and audit inspection inside the service layer.
 import { AuditEntry } from '../storage/audit/auditLog';
 import { StorageManager } from '../storage/storageManager';
 

@@ -1,3 +1,4 @@
+// Team D (UI): Displays Team C audit logs and WAL recovery verification for Placement_Admin.
 import React, { useEffect, useState } from 'react';
 import { PortalApiError, portalApi } from '../portalApi';
 

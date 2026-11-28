@@ -1,6 +1,6 @@
-import { RankingResult, createLogger } from '@placement/shared/commonEnvelope';
-
-const logger = createLogger('team-c:teamBClient');
+// Team C (L2 Outbound Client): HTTP client for syncing profiles and requesting rankings from Team B.
+// Checks graph_version for staleness and retries once if Team B is behind.
+import { RankingResult, log } from '../../../shared/src/commonEnvelope';
 
 export class TeamBClient {
   private readonly baseUrl: string;
@@ -35,7 +35,7 @@ export class TeamBClient {
         if (json.data?.graph_version) this.latestKnownGraphVersion = json.data.graph_version;
       }
     } catch (err) {
-      logger.warn({ correlation_id: correlationId, studentId: id, err }, 'Team B student sync failed (best-effort)');
+      log('team-c:teamBClient', 'warn', `Team B student sync failed for ${id}`, correlationId, err);
     } finally {
       clearTimeout(timer);
     }
@@ -61,7 +61,7 @@ export class TeamBClient {
         if (json.data?.graph_version) this.latestKnownGraphVersion = json.data.graph_version;
       }
     } catch (err) {
-      logger.warn({ correlation_id: correlationId, driveId: id, err }, 'Team B drive sync failed (best-effort)');
+      log('team-c:teamBClient', 'warn', `Team B drive sync failed for ${id}`, correlationId, err);
     } finally {
       clearTimeout(timer);
     }
@@ -103,9 +103,11 @@ export class TeamBClient {
       const first = await attempt();
       if (!first) return { ranking: null, degraded: true };
       if (Number(first.graph_version) < Number(this.latestKnownGraphVersion)) {
-        logger.warn(
-          { correlation_id: correlationId, got: first.graph_version, expected: this.latestKnownGraphVersion },
-          'Stale graph_version from Team B; retrying',
+        log(
+          'team-c:teamBClient',
+          'warn',
+          `Stale graph_version from Team B (got ${first.graph_version}, expected ${this.latestKnownGraphVersion}); retrying`,
+          correlationId,
         );
         const retry = await attempt();
         const stale = !retry || Number(retry.graph_version) < Number(this.latestKnownGraphVersion);
@@ -113,7 +115,7 @@ export class TeamBClient {
       }
       return { ranking: first, degraded: false };
     } catch (err) {
-      logger.warn({ correlation_id: correlationId, driveId, err }, 'Team B computeRanking failed');
+      log('team-c:teamBClient', 'warn', `Team B computeRanking failed for ${driveId}`, correlationId, err);
       return { ranking: null, degraded: true };
     }
   }

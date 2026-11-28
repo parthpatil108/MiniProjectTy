@@ -1,16 +1,18 @@
+// Team C (L2 Service): Handles application creation with idempotency, state transitions, and withdrawal.
+// Coordinates with Team A for eligibility evaluation after committing to Team C storage.
 import crypto from 'node:crypto';
 import { v4 as uuidv4 } from 'uuid';
 import {
   APPLICATION_STATES,
   EligibilityDecision,
   RankingResult,
-} from '@placement/shared/commonEnvelope';
+} from '../../../shared/src/commonEnvelope';
 import {
   IdempotencyConflictError,
   NotFoundError,
   StateConflictError,
   ValidationError,
-} from '@placement/shared/errorEnvelope';
+} from '../../../shared/src/errorEnvelope';
 import { QueryProcessor } from '../storage/queryProcessor';
 import { DbRecord } from '../storage/recordFormat';
 import { StorageManager } from '../storage/storageManager';

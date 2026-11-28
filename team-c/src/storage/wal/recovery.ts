@@ -1,3 +1,5 @@
+// Team C (L5 Storage): Crash recovery routine that replays committed WAL records after the last checkpoint.
+// Ignores uncommitted or aborted transactions so partial writes never corrupt tables.
 import { Table } from '../table';
 import { WalRecord, WalWriter } from './walWriter';
 

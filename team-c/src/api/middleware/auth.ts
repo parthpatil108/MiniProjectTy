@@ -1,6 +1,8 @@
+// Team C (L1 API): Verifies JWT Bearer tokens and checks user role permissions.
+// Attaches the authenticated user payload to Express requests.
 import { NextFunction, Request, Response } from 'express';
-import { TokenPayload, UserRole, verifyJwt } from '@placement/shared/commonEnvelope';
-import { ForbiddenError, UnauthorizedError } from '@placement/shared/errorEnvelope';
+import { TokenPayload, UserRole, verifyJwt } from '../../../../shared/src/commonEnvelope';
+import { ForbiddenError, UnauthorizedError } from '../../../../shared/src/errorEnvelope';
 
 export interface AuthenticatedRequest extends Request {
   correlationId: string;

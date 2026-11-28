@@ -1,5 +1,6 @@
+// Team D (UI): Shows the student own academic profile (Student) or full student directory (TPO/Admin).
 import React, { useEffect, useState } from 'react';
-import type { StudentProfile } from '@placement/shared/commonEnvelope';
+import type { StudentProfile } from '../../../shared/src/commonEnvelope';
 import { PORTAL_ROLES, PortalApiError, SessionUser, portalApi } from '../portalApi';
 
 export const StudentsView: React.FC<{ user: SessionUser }> = ({ user }) => {

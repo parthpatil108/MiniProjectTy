@@ -1,4 +1,6 @@
-import { Drive, StudentProfile } from '@placement/shared/commonEnvelope';
+// Team B: Stores student-to-skill and drive-to-skill links in both an adjacency list and a matrix.
+// Increments graph_version on every update so stale rankings are easy to detect.
+import { Drive, StudentProfile } from '../../../shared/src/commonEnvelope';
 
 /**
  * Versioned bipartite Skill Graph maintained in BOTH Adjacency List and Adjacency Matrix forms.

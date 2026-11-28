@@ -1,3 +1,5 @@
+// Team D (BFF): Thin aggregator and proxy server on port 3000 with JWT login and SSE bridging.
+// Never stores domain data; forwards requests to Teams A, B, and C.
 import fs from 'node:fs';
 import path from 'node:path';
 import express, { Express, NextFunction, Request, Response } from 'express';
@@ -6,20 +8,18 @@ import {
   ROLES,
   TokenPayload,
   UserRole,
-  createLogger,
+  log,
   resolveCorrelationId,
   signJwt,
   verifyJwt,
-} from '@placement/shared/commonEnvelope';
+} from '../shared/src/commonEnvelope';
 import {
   UnauthorizedError,
   UpstreamUnavailableError,
   ValidationError,
   errorHandler,
-} from '@placement/shared/errorEnvelope';
-import { sendSuccess } from '@placement/shared/responseEnvelope';
-
-const logger = createLogger('team-d');
+} from '../shared/src/errorEnvelope';
+import { sendSuccess } from '../shared/src/responseEnvelope';
 
 interface SeedUser {
   user_id: string;
@@ -358,6 +358,6 @@ if (require.main === module) {
   const app = createTeamDApp();
   const port = Number(process.env.TEAM_D_PORT || process.env.PORT || 3000);
   app.listen(port, () => {
-    logger.info({ port }, 'Team D Portal BFF listening');
+    log('team-d', 'info', `Team D Portal BFF listening on port ${port}`);
   });
 }

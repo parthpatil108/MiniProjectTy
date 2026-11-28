@@ -1,3 +1,5 @@
+// Team C (L3 Transaction): Implements begin, read, write, commit, and rollback with Strict 2PL and WAL.
+// Stages changes in memory and flushes them to the WAL before mutating tables.
 import { v4 as uuidv4 } from 'uuid';
 import { LockManager } from '../concurrency/lockManager';
 import { AuditEntry } from '../storage/audit/auditLog';

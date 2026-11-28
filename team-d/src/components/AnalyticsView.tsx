@@ -1,3 +1,4 @@
+// Team D (UI): Displays placement conversion metrics and department breakdowns for TPO/Admin.
 import React, { useEffect, useState } from 'react';
 import { PortalApiError, portalApi } from '../portalApi';
 

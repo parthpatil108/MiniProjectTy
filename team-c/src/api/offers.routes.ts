@@ -1,5 +1,7 @@
+// Team C (L1 API): Internal HTTP routes for atomic offer commits and failure compensation.
+// Delegates multi-record transactions to OfferCommitService (L2).
 import { Router } from 'express';
-import { sendSuccess } from '@placement/shared/responseEnvelope';
+import { sendSuccess } from '../../../shared/src/responseEnvelope';
 import { OfferCommitService } from '../services/offerCommitService';
 import { AuthenticatedRequest, optionalAuth } from './middleware/auth';
 import { requireFields } from './middleware/schemaValidate';

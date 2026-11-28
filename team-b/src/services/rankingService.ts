@@ -1,11 +1,13 @@
+// Team B: Coordinates profile sync, version-aware ranking cache, and cohort analytics.
+// Called by Team B routes to compute drive rankings and branch summaries.
 import { v4 as uuidv4 } from 'uuid';
 import {
   Drive,
   RankingAlgorithm,
   RankingResult,
   StudentProfile,
-} from '@placement/shared/commonEnvelope';
-import { VersionMismatchError } from '@placement/shared/errorEnvelope';
+} from '../../../shared/src/commonEnvelope';
+import { VersionMismatchError } from '../../../shared/src/errorEnvelope';
 import { VersionedSkillGraph } from '../graph/skillGraph';
 import { SkillTrie } from '../graph/trie';
 import {

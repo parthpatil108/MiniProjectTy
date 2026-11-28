@@ -1,3 +1,4 @@
+// Team D (UI): Sign-in page with email/password form and quick demo account buttons.
 import React, { useState } from 'react';
 import { PortalApiError, SessionUser, portalApi } from '../portalApi';
 

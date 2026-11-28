@@ -1,5 +1,7 @@
+// Team C (L1 API): Reads or creates the X-Correlation-ID UUID header for request tracing.
+// Echoes the same ID back on every HTTP response.
 import { NextFunction, Request, Response } from 'express';
-import { API_VERSION, resolveCorrelationId } from '@placement/shared/commonEnvelope';
+import { API_VERSION, resolveCorrelationId } from '../../../../shared/src/commonEnvelope';
 
 export interface CorrelatedRequest extends Request {
   correlationId: string;

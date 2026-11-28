@@ -1,3 +1,5 @@
+// Team B: Prefix tree (Trie) for fast skill-tag autocomplete suggestions.
+// Populated whenever student or drive profiles are synced from Team C.
 class TrieNode {
   public readonly children = new Map<string, TrieNode>();
   public isEnd = false;

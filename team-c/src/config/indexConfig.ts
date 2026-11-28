@@ -1,3 +1,5 @@
+// Team C (Config): Single place declaring all Hash and B+Tree indexes for each table.
+// StorageManager reads this config when loading and maintaining table indexes.
 export interface TableIndexDeclaration {
   hash: string[];
   bplustree: string[];

@@ -1,3 +1,5 @@
+// Team C (L2 Service): Streams committed outbox.jsonl events to Team D over Server-Sent Events (SSE).
+// Supports resuming from a sequence number via Last-Event-ID.
 import { Request, Response } from 'express';
 import { OutboxEvent } from '../storage/audit/auditLog';
 import { StorageManager } from '../storage/storageManager';

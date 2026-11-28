@@ -1,3 +1,5 @@
+// Team C (Seed): Populates team-c/data/ from shared/fixtures/seed/seed.json through StorageManager.
+// Run via `npm run seed` to reset the database to 22 students, 6 drives, and 0 applications.
 import fs from 'node:fs';
 import path from 'node:path';
 import { StorageManager } from '../src/storage/storageManager';

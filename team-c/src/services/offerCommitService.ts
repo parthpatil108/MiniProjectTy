@@ -1,10 +1,12 @@
-import { APPLICATION_STATES } from '@placement/shared/commonEnvelope';
+// Team C (L2 Service): Atomically commits an offer (state + drive seat decrement + audit + outbox).
+// Compensates and releases Team A slot leases if the commit fails.
+import { APPLICATION_STATES } from '../../../shared/src/commonEnvelope';
 import {
   NotFoundError,
   SlotUnavailableError,
   StateConflictError,
   VersionMismatchError,
-} from '@placement/shared/errorEnvelope';
+} from '../../../shared/src/errorEnvelope';
 import { DbRecord } from '../storage/recordFormat';
 import { TransactionManager } from '../txn/transactionManager';
 import { stateMachine } from './stateMachine';

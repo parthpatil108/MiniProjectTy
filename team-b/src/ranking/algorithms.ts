@@ -1,4 +1,6 @@
-import { Drive, StudentProfile } from '@placement/shared/commonEnvelope';
+// Team B: Candidate scoring and sorting algorithms (Weighted Score, Merge Sort, and Min-Heap Top-K).
+// Ranks students for a drive with deterministic tie-breaking.
+import { Drive, StudentProfile } from '../../../shared/src/commonEnvelope';
 
 export interface ScoredCandidate {
   student_id: string;

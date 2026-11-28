@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import request from 'supertest';
-import { ROLES, signJwt } from '@placement/shared/commonEnvelope';
+import { ROLES, signJwt } from '../../../shared/src/commonEnvelope';
 import { seedDatabase } from '../../seed/seedData';
 import { createTeamCApp } from '../../server';
 

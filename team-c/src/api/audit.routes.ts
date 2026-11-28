@@ -1,6 +1,8 @@
+// Team C (L1 API): HTTP routes for querying the audit log, verifying WAL recovery, and streaming outbox SSE.
+// Audit queries are restricted to Placement_Admin and Faculty_TPO roles.
 import { Router } from 'express';
-import { ROLES } from '@placement/shared/commonEnvelope';
-import { sendSuccess } from '@placement/shared/responseEnvelope';
+import { ROLES } from '../../../shared/src/commonEnvelope';
+import { sendSuccess } from '../../../shared/src/responseEnvelope';
 import { AuditService } from '../services/auditService';
 import { OutboxPublisher } from '../services/outboxPublisher';
 import { AuthenticatedRequest, optionalAuth, requireAuth, requireRole } from './middleware/auth';
