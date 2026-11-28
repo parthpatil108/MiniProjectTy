@@ -1,50 +1,68 @@
 # Placement Platform
 
-A rule-driven campus placement eligibility, candidate ranking, and performance analytics platform built as a TypeScript monorepo of four independently-developed services communicating over versioned HTTP/JSON OpenAPI contracts, with Team C's custom JSON-file DBMS serving as the sole system of record.
+## 1. What this project is
 
-## Architecture & Teams
+Placement Platform is a campus placement portal and backend system built as a Third-Year B.Tech mini-project. It lets students browse recruitment drives, check their eligibility, submit applications, and track live status updates. Faculty TPOs and Placement Admins can rank candidates, manage drives, issue offers, and inspect audit logs. Under the hood, four small TypeScript services work together over HTTP, backed by a custom JSON-file database engine.
 
-| Team | Package | Port | Responsibility |
+## 2. The four parts
+
+| Team | Folder | What it does | Port |
 | --- | --- | --- | --- |
-| Team A | `@placement/team-a` | `3001` | Eligibility rule-chaining (`DECISION_TREE`, `SEQUENTIAL_AND`, `WEIGHTED_PRIORITY`), scheduling queues (`FIFO`, `CIRCULAR`, `PRIORITY`, `HEAP` + aging), and slot lease lock manager |
-| Team B | `@placement/team-b` | `3002` | Versioned skill graph (adjacency list & matrix), Trie autocomplete, AVL + hash shortlist index, and ranking algorithms (`WEIGHTED_SCORE`, `HEAP_TOPK`, `MERGE_SORT`) |
-| Team C | `@placement/team-c` | `3003` | System of record with hand-written JSON-file DBMS: B+Tree, chained FNV-1a HashIndex, WAL + recovery, Strict 2PL + wait-for-graph deadlock detection, audit & outbox SSE |
-| Team D | `@placement/team-d` | `3000` / `5173` | Express BFF aggregator/proxy, JWT sessions, SSE bridge, and React 18 + Vite portal |
+| Team A | `team-a/` | Eligibility rules, request queues, and interview slot locks | `3001` |
+| Team B | `team-b/` | Candidate ranking, skill graph, and cohort analytics | `3002` |
+| Team C | `team-c/` | Custom JSON-file database engine and system of record | `3003` |
+| Team D | `team-d/` | Express BFF server (`3000`) and React + Vite portal (`5173`) | `3000` / `5173` |
 
-## Local Setup
+## 3. How to run
 
 ```bash
-pnpm install
-pnpm seed
-pnpm dev
+npm install
+npm run seed
+npm run dev
 ```
 
-- **Portal (Vite dev server):** `http://localhost:5173/` (proxies `/api`, `/internal`, `/healthz` to Team D BFF at `http://localhost:3000`)
-- **Health endpoints:**
-  - Team A: `http://localhost:3001/healthz`
-  - Team B: `http://localhost:3002/healthz`
-  - Team C: `http://localhost:3003/healthz`
-  - Team D: `http://localhost:3000/healthz`
+Open `http://localhost:5173/` in your browser.
 
-## Verified Status
+Demo logins:
+- **Student**: `aditya.joshi@campus.edu` / `student-demo-pass` (also `sneha.nair@campus.edu` / `student-demo-pass`)
+- **Faculty TPO**: `tpo@campus.edu` / `tpo-demo-pass`
+- **Placement Admin**: `admin@campus.edu` / `admin-demo-pass`
 
-- `pnpm build`: Passed across `@placement/shared`, `@placement/team-a`, `@placement/team-b`, `@placement/team-c`, `@placement/team-d` (including Vite production bundle).
-- `pnpm typecheck`: Passed across all workspace packages (`tsc --noEmit`).
-- `pnpm lint`: Passed with 0 errors across the monorepo.
-- `pnpm test`: Passed — Team A (3/3), Team B (2/2), Team C (14/14 across 11 suites), Team D BFF (2/2).
-- `e2e/integration.test.ts`: Passed — end-to-end correlation ID propagation, concurrent idempotency, and audit log verification across all 4 services.
-- `pnpm seed` & `pnpm evidence`: Seeded 22 students, 6 drives, 0 applications; generated `evidence/team-c-kpis.json` and `evidence/team-c-kpis.csv`.
+## 4. How a request flows
 
-## Documentation Index
+1. A student clicks **Apply** in the React portal (`team-d/`).
+2. The Team D BFF forwards the request with a unique `Idempotency-Key` and `X-Correlation-ID` to Team C (`3003`).
+3. Team C writes the application to its custom database (WAL + Strict 2PL + B+Tree/Hash indexes) and commits.
+4. Team C asks Team A (`3001`) to evaluate eligibility rules and reserve a slot lease.
+5. Team B (`3002`) computes candidate rankings using its skill graph and AVL shortlist index.
+6. Team C updates the application, writes `audit.jsonl` and `outbox.jsonl`, and streams the live update back through Team D to the browser.
 
-- [00 — Overview & Locked Decisions](docs/00-overview-and-decisions.md)
-- [01 — Shared Contracts & Data Model](docs/01-shared-contracts-and-data-model.md)
-- [02 — Team C Architecture](docs/02-team-c-architecture.md)
-- [03 — Team C Database Engine Design](docs/03-team-c-database-engine-design.md)
-- [04 — Team C Implementation Plan](docs/04-team-c-implementation-plan.md)
-- [05 — Teams A, B, D Specifications](docs/05-teams-a-b-d-specifications.md)
-- [06 — AI Coding Agent Rules](docs/06-ai-agent-rules.md)
-- [07 — Testing, Integration & Workflow](docs/07-testing-integration-and-workflow.md)
-- [08 — Requirements Traceability](docs/08-requirements-traceability.md)
-- [09 — Technology Stack](docs/09-stack.md)
-- [Official Project Description](docs/RIT_Placement_Eligibility_System_Design_APIs_Sequences_KPIs_by_GSW.md)
+## 5. Folder guide
+
+- `shared/` — shared TypeScript types, response/error envelopes, OpenAPI YAML contracts, and `seed.json`
+- `team-a/` — eligibility rule engine, scheduling queues, and slot-lease lock manager
+- `team-b/` — skill graph, Trie autocomplete, AVL shortlist index, and ranking algorithms
+- `team-c/` — 5-layer custom JSON-file DBMS (B+Tree, HashIndex, WAL, recovery, 2PL, audit/outbox)
+- `team-d/` — BFF Express server and React 18 + Vite frontend
+- `e2e/` — full-stack integration test across all four services
+- `scripts/` — `generate-kpi-evidence.ts` benchmark script
+- `evidence/` — generated JSON/CSV KPI output from Team C
+- `docs/` — project planning and architecture documents
+
+## 6. Tools we use and why
+
+- **Node.js + Express** — lightweight HTTP servers for each team's API
+- **TypeScript** — adds type checking on top of JavaScript so API contracts stay consistent
+- **React + Vite** — builds the interactive browser portal and proxies `/api` calls to the BFF
+- **Jest** — runs unit, contract, and integration tests (`npm test`)
+- **Playwright** — runs automated browser tests against the portal (`npm run e2e`)
+- **JWT** — signs and verifies login session tokens across all services
+- **JSON files + custom database engine** — stores Team C data on disk with our own B+Tree, HashIndex, WAL, and 2PL locking
+
+## 7. Test status
+
+- `npx tsc --noEmit`: Passed with 0 type errors.
+- `npm test`: Passed — 15 suites, 22 tests (Team A: 3, Team B: 2, Team C: 14, Team D BFF: 2, E2E integration: 1).
+- `npm run e2e`: Passed — Playwright browser flow test (1/1).
+- `npm run seed`: Seeded 22 students, 6 drives, and 0 applications.
+- `npm run evidence`: Generated `evidence/team-c-kpis.json` and `evidence/team-c-kpis.csv`.

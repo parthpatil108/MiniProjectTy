@@ -105,8 +105,7 @@ team-c/
 - `uuid` — ID generation
 - `ajv` or `joi` — request schema validation
 - `jest` + `supertest` — testing
-- `pino` or `winston` — logging
-- `dotenv` — configuration
+- `console.log` helper (`log()` in `shared/src/commonEnvelope.ts`) — logging
 
 **Disallowed** for anything touching L3–L5 (would defeat the purpose of the assignment):
 

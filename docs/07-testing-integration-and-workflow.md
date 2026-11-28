@@ -9,7 +9,7 @@
 | Integration (pairwise) | A↔C, B↔C, C↔D, per Project Doc phase 3                                                                 | Both teams, jointly                                                                                    | Real running services, seed data |
 | End-to-end             | Apply → Evaluate → Rank → Notify → Update                                                              | Integration lead + one rep per team                                                                    | Full deployed stack              |
 
-**Contract test mechanics — [SPEC]:** since Teams A/B/D may use different languages/stacks, use a language-agnostic contract format: JSON example payloads matching doc 01's object schemas, checked with a simple schema-validation script (or Postman/Newman collections) rather than assuming everyone uses Jest. Team C, being Node.js, uses Jest + Supertest for its own unit/contract tests.
+**Contract test mechanics:** all four teams run in TypeScript under one root `package.json`, using Jest + Supertest against the OpenAPI contracts in `shared/contracts/openapi/*.yaml` and deterministic fixtures in `shared/fixtures/seed/seed.json`.
 
 **Fixtures:** every team must be able to run its own contract tests against the deterministic seed data in `04-team-c-implementation-plan.md` §4.3 — this is why that seed data is fixed-ID and non-random.
 

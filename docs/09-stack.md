@@ -10,7 +10,7 @@ This resolves the open clarification in doc 00 §0.4 / doc 08 §8.5 about whethe
 
 - The Project Doc itself already scopes Team A's concurrency work as "mutex/semaphore **simulations**" and a wait-for graph, not real kernel-level primitives — it does not require a systems language.
 - Team B's required structures (adjacency list/matrix, AVL/Red-Black tree, hashing, ranking algorithms) are algorithmic requirements, not language-bound ones.
-- A single language lets all four teams share DTOs, contract-test tooling, CI configuration, and reviewer familiarity — significant for a 1–2 month timeline.
+- A single language lets all four teams share DTOs, contract-test tooling, root config, and reviewer familiarity — significant for a 1–2 month timeline.
 
 If your course rubric is later found to require a systems language for Team A specifically, that reopens this decision — but until then, treat it as settled, not to be silently changed by an agent.
 
@@ -35,8 +35,7 @@ Rules:
 
 - Every endpoint in every team's API exposure matrix (Project Doc §4.1–4.4) and every Team C endpoint in doc 04 §4.2 must have a corresponding OpenAPI operation before that endpoint is implemented — not written retroactively.
 - `team-*.openapi.yaml` files `$ref` the shared object schemas from `common-envelope.yaml` and from doc 01 §1.3 (`ApplicationRequest`, `EligibilityDecision`, `Drive`, etc.) — object shapes are defined once, referenced everywhere, never redefined per team.
-- Mock examples and consumer-driven contract-test fixtures are **generated from these OpenAPI files** (via CI, see §9.9), not hand-maintained separately, so they cannot drift out of sync with the real contract.
-- Swagger UI is served locally by each team's service in dev mode, reading its own OpenAPI file, so any teammate can browse a live contract without reading YAML directly.
+- Mock examples and consumer-driven contract-test fixtures align with these OpenAPI YAML files, which serve directly as readable API documentation.
 
 ## 9.4 Frontend (Team D) **[LOCKED]**
 
@@ -66,55 +65,38 @@ Simple JWT-signed sessions, role claims (`Student`, `Faculty_TPO`, `Placement_Ad
 - **Playwright** — Team D end-to-end/browser tests (per Project Doc D's "keyboard-only, responsive-layout, cross-browser critical-flow tests").
 - Every KPI table in the Project Doc must produce a **file-based evidence artefact** (JSON/CSV/log output from the relevant test run), not a screenshot or a verbal claim — per doc 04 §4.4 and doc 07 §7.2's Phase 5 exit criterion.
 
-## 9.9 Lint, build, and CI **[LOCKED]**
+## 9.9 Package management, typecheck, and local dev
 
-- **ESLint + Prettier**, shared root config, extended (not overridden) per team if a team genuinely needs an addition.
-- **Husky** pre-commit hook: lint + typecheck on staged files.
-- **`pnpm`** as the package manager (workspaces for the four team packages + `shared/`), **`tsc`** for type-checking.
-- **GitHub Actions** — required CI pipeline, running on every PR into any team branch and into `main`:
-  1. Install (`pnpm install`)
-  2. Lint (`eslint`)
-  3. Typecheck (`tsc --noEmit`)
-  4. Unit tests (`jest`)
-  5. Contract tests (validate implementation against `shared/contracts/openapi/*.yaml`, using generated mocks per §9.3)
-  6. (On `main` only, at integration-gate merges) integration test suite
-- A PR **cannot merge if CI fails.** This is a hard gate, not a recommendation — it is what turns doc 07's Definition of Done from a checklist into something enforced.
+- **Single root `package.json` with `npm`** (`npm install`, `npm run dev`, `npm test`, `npm run e2e`, `npm run seed`, `npm run evidence`) — no workspaces, no `eslint`/`prettier`, no git hooks, and no CI pipeline, keeping the setup simple and easy to explain.
+- **`tsc --noEmit`** using the single root `tsconfig.json` for type-checking; backend services run directly via `tsx`.
 
-## 9.10 Local dev and reproducibility **[SPEC — optional tooling, do not make it a blocker]**
+## 9.10 Local dev and reproducibility
 
-- **Docker + Docker Compose:** available for anyone who wants a one-command reproducible run of all four services plus seed data, but **optional**, not required for day-to-day development. Nobody should be blocked on learning Docker before they can work on their team's actual feature (e.g., the B+Tree). A working `docker-compose.yml` is a nice-to-have for the final demo, not a Phase 1–3 dependency.
-- Seed data: deterministic, per doc 04 §4.3, exported to `shared/fixtures/seed/` so all teams can build fixtures against identical IDs regardless of whether they run via Docker or `pnpm dev` directly.
+- Seed data: deterministic, per doc 04 §4.3, exported to `shared/fixtures/seed/seed.json` so all teams can run against identical IDs via `npm run seed` or `npm run dev`.
 
-## 9.11 Dev tooling — trimmed **[SPEC, changed from the earlier draft]**
+## 9.11 Dev tooling — trimmed
 
-- **Swagger UI** — kept, since it's the natural companion to the OpenAPI-as-source-of-truth decision in §9.3 and costs nothing extra to run.
-- **Postman/Newman collections** — kept as an alternative/companion to Supertest for teams that prefer it, generated from OpenAPI per §9.3.
-- **Storybook — removed from the required stack.** For a 4-team, 1–2 month academic build, it's real setup and maintenance overhead that doesn't map to any Project Doc requirement or KPI. If Team D wants it later purely for their own convenience, that's an individual **[AGENT CHOICE]**, never a project-wide requirement, and never something another team needs to install to work.
+- OpenAPI `.yaml` files in `shared/contracts/openapi/` serve directly as readable API documentation (no Swagger UI server, no Postman/Newman collections, no Storybook).
 
-## 9.12 Logging **[LOCKED]**
+## 9.12 Logging
 
-Structured logs via **Pino** (preferred for Node/TS performance) or **Winston** — pick one project-wide **[AGENT CHOICE — pick once, apply everywhere]**, don't mix per team. Every log line in a cross-team flow must include `correlation_id`, matching doc 01 §1.1. No external log aggregation/monitoring service — local log files are sufficient for this scope.
+Structured console logs via the lightweight `log()` helper in `shared/src/commonEnvelope.ts`, printing timestamp, service name, level, and `correlation_id` on cross-team flows.
 
 ## 9.13 Summary table
 
-| Layer                        | Choice                                                  | Status                               |
-| ---------------------------- | ------------------------------------------------------- | ------------------------------------ |
-| Language/runtime (all teams) | Node.js + TypeScript                                    | Locked                               |
-| Backend framework            | Express + TypeScript                                    | Locked                               |
-| API contract format          | OpenAPI 3 (YAML), single source of truth                | Locked                               |
-| Frontend                     | React + TypeScript (Vite or Next.js)                    | Locked (framework choice is agent's) |
-| Team C persistence           | Custom JSON-file DBMS (B+Tree, hash, WAL, locks)        | Locked                               |
-| Teams A/B/D persistence      | In-memory / local JSON, Team C is sole system of record | Locked                               |
-| Communication                | HTTPS/JSON REST + outbox/SSE, no broker                 | Locked                               |
-| Auth                         | JWT, shared env secret, role claims                     | Locked                               |
-| Unit/contract/E2E testing    | Jest / Supertest / Playwright                           | Locked                               |
-| Lint/format/hooks            | ESLint, Prettier, Husky                                 | Locked                               |
-| Package manager / typecheck  | pnpm, tsc                                               | Locked                               |
-| CI                           | GitHub Actions, hard-gates PRs                          | Locked                               |
-| Local dev reproducibility    | Docker Compose                                          | Optional                             |
-| API docs / contract browsing | Swagger UI, Postman/Newman                              | Locked                               |
-| UI component catalog         | Storybook                                               | Removed — not required               |
-| Logging                      | Pino or Winston (pick one, apply everywhere)            | Locked, single choice                |
+| Layer                        | Choice                                                  | Status |
+| ---------------------------- | ------------------------------------------------------- | ------ |
+| Language/runtime (all teams) | Node.js + TypeScript (`tsx` in dev)                     | Locked |
+| Backend framework            | Express + TypeScript                                    | Locked |
+| API contract format          | OpenAPI 3 (YAML), readable contract docs                | Locked |
+| Frontend                     | React 18 + TypeScript + Vite                            | Locked |
+| Team C persistence           | Custom JSON-file DBMS (B+Tree, hash, WAL, locks)        | Locked |
+| Teams A/B/D persistence      | In-memory, Team C is sole system of record              | Locked |
+| Communication                | HTTP/JSON REST + outbox/SSE, no broker                  | Locked |
+| Auth                         | JWT, shared env secret, role claims                     | Locked |
+| Unit/contract/E2E testing    | Jest / Supertest / Playwright                           | Locked |
+| Package manager / typecheck  | npm (single `package.json`), `tsc --noEmit`             | Simplified |
+| Logging                      | `log()` console helper in `shared/src/commonEnvelope.ts`| Simplified |
 
 ## 9.14 Instruction to coding agents
 

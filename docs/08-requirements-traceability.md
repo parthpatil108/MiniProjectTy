@@ -46,7 +46,7 @@ A checklist mapping every major requirement category from the Project Doc (and f
 | Integration/delivery phases    | Project Doc §7                   | Phase 1 to Phase 6 completed across merge branch `integration`          | All test suites passing                         | Implemented & Verified |
 | Team-to-team handoff checklist | Project Doc §7.1                 | Real HTTP API handoffs wired across all 4 services                      | `e2e/integration.test.ts`                       | Implemented & Verified |
 | Simple Git workflow, one repo  | Locked decision (doc 00 §0.2.11) | Single monorepo on orphan branch `main`                                 | Git repository structure                        | Implemented & Verified |
-| Definition of done             | Project Doc §6.1                 | OpenAPIs, unit/contract/e2e tests, failure flows, KPI evidence          | Root `pnpm test` & `evidence/`                  | Implemented & Verified |
+| Definition of done             | Project Doc §6.1                 | OpenAPIs, unit/contract/e2e tests, failure flows, KPI evidence          | Root `npm test`, `npm run e2e`, `evidence/`     | Implemented & Verified |
 | Assessment evidence per team   | Project Doc §8                   | `evidence/` folder with JSON and CSV files                              | `scripts/generate-kpi-evidence.ts` (PASS)       | Implemented & Verified |
 | AI agent authority limits      | Locked decision (doc 00 §0.2.12) | Antigravity final integrator role strictly adhering to locked decisions | Code and test integrity preserved               | Implemented & Verified |
 
