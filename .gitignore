@@ -1,5 +1,6 @@
 node_modules/
 dist/
+team-d/dist-client/
 team-c/data/
 .env
 .env.local
