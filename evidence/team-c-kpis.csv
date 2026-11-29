@@ -1,5 +1,10 @@
 metric,value,unit
-indexed_lookup_ms,0.67,ms
-full_scan_ms,2.613,ms
-commit_latency_p95_ms,3.341,ms
-wal_current_lsn,103,lsn
+team_a_strategy_agreement_pct,100,%
+team_a_eval_p95_ms,0.0128,ms
+team_a_dup_slot_allocs,0,count
+team_b_ranking_p95_ms,15.319,ms
+team_b_cache_hit_rate_pct,90,%
+team_c_indexed_lookup_ms,0.314,ms
+team_c_full_scan_ms,1.108,ms
+team_c_commit_latency_p95_ms,3.402,ms
+team_c_wal_current_lsn,103,lsn

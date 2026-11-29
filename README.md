@@ -1,8 +1,8 @@
-# Placement Platform
+# Rule-Based Placement Eligibility and Performance Analytics
 
 ## 1. What this project is
 
-Placement Platform is a campus placement portal and backend system built as a Third-Year B.Tech mini-project. It lets students register accounts, browse recruitment drives, update their academic profile, check their eligibility, submit applications, and track application status. Faculty TPOs and Placement Admins can create/edit/close/delete drives, rank applicants, issue offers, manage user accounts, and inspect activity logs. Under the hood, four small TypeScript services work together over HTTP, backed by a custom JSON-file database engine.
+Rule-Based Placement Eligibility and Performance Analytics is a campus placement portal and backend system built as a Third-Year B.Tech mini-project at Rajarambapu Institute of Technology. It lets students register accounts, browse recruitment drives, check academic and skill-based eligibility, update their profile, submit applications, and track live status updates. Faculty / TPOs and Placement Admins can manage drives, rank applicants, manage interview slots, view placement reports, inspect activity logs, and monitor engine metrics. Under the hood, four small TypeScript services work together over HTTP, backed by a custom JSON-file database engine.
 
 ## 2. The four parts
 
@@ -59,10 +59,16 @@ Demo logins (or create a new student account at `#/register` with a `<7-digit-id
 - **JWT** — signs and verifies login session tokens across all services
 - **JSON files + custom database engine** — stores Team C data on disk with our own B+Tree, HashIndex, WAL, and 2PL locking
 
-## 7. Test status
+## 7. Portal pages by role
+
+- **Student**: Dashboard, Drives (skill match & eligibility check + apply), My Applications (progress tracker & withdraw), Notifications, Profile, Settings.
+- **Faculty / TPO**: Dashboard (Live Operations), Drives (create/edit/close/reopen/delete), Applicants & Rankings (preview/compute/offer), Interview Schedule, Reports (CSV/print), Activity (drive & application events), Settings.
+- **Placement Admin**: All Faculty / TPO pages plus Engine Insights (Eligibility engine, Ranking & lookup, Records & recovery, Portal quality) and Users (enable/disable accounts).
+
+## 8. Test status
 
 - `npx tsc --noEmit`: Passed with 0 type errors.
-- `npm test`: Passed — 16 suites, 26 tests (Team A: 3, Team B: 2, Team C: 18, Team D BFF: 2, E2E integration: 1).
-- `npm run e2e`: Passed — Playwright browser tests (2/2).
+- `npm test`: Passed — 16 suites, 28 tests (Team A: 4, Team B: 2, Team C: 18, Team D BFF: 3, E2E integration: 1).
+- `npm run e2e`: Passed — Playwright browser tests (3/3).
 - `npm run seed`: Seeded 24 user accounts, 22 students, 6 drives, and 0 applications.
 - `npm run evidence`: Generated `evidence/team-c-kpis.json` and `evidence/team-c-kpis.csv`.

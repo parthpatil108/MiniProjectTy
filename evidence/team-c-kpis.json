@@ -1,11 +1,31 @@
 {
-  "generatedAt": "2026-11-29T05:49:00.786Z",
+  "generatedAt": "2026-11-29T07:05:59.941Z",
+  "environment": {
+    "node": "v24.16.0",
+    "platform": "win32",
+    "arch": "x64",
+    "scaleNote": "Team B ranking benchmark uses 500 synthetic students (scaled from 1,000); slot concurrency uses 500 attempts (scaled from 10,000)."
+  },
+  "teamA": {
+    "evaluationsRun": 1000,
+    "strategyAgreementPercent": 100,
+    "ruleEvaluationP95Ms": 0.0128,
+    "exclusiveSlotGrantedCount": 1,
+    "duplicateExclusiveAllocations": 0
+  },
+  "teamB": {
+    "studentsRanked": 500,
+    "rankingComputeP95Ms": 15.319,
+    "shortlistAvlLookupUs": 46.1,
+    "shortlistHashLookupUs": 1.4,
+    "cacheHitRatePercent": 90
+  },
   "teamC": {
     "indexedLookupUsedIndex": true,
-    "indexedLookupMs": 0.67,
+    "indexedLookupMs": 0.314,
     "fullScanUsedIndex": false,
-    "fullScanMs": 2.613,
-    "commitLatencyP95Ms": 3.341,
+    "fullScanMs": 1.108,
+    "commitLatencyP95Ms": 3.402,
     "walCurrentLsn": 103,
     "checkpointLsn": 103
   }
