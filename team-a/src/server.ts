@@ -16,6 +16,7 @@ import {
 } from '../../shared/src/commonEnvelope';
 import { NotFoundError, ValidationError, errorHandler } from '../../shared/src/errorEnvelope';
 import { sendSuccess } from '../../shared/src/responseEnvelope';
+import { validateSkillIds } from '../../shared/src/skillCatalog';
 import { SlotLockManager } from './locks/slotLockManager';
 import { createQueue } from './queue/queues';
 import { evaluateEligibility } from './rules/ruleEngine';
@@ -54,12 +55,13 @@ export function createTeamAApp(): { app: Express; lockManager: SlotLockManager }
   });
 
   const fixtures = loadSeedFixtures();
-  const queuePolicy = (process.env.QUEUE_POLICY as QueuePolicy) || 'PRIORITY';
-  const queue = createQueue<EligibilityRequest>(queuePolicy);
+  let queuePolicy = (process.env.QUEUE_POLICY as QueuePolicy) || 'PRIORITY';
+  let queue = createQueue<EligibilityRequest>(queuePolicy);
   const lockManager = new SlotLockManager();
   const telemetry = new EligibilityTelemetry();
   const requestsById = new Map<string, EligibilityRequest>();
   const decisionsByReqId = new Map<string, EligibilityDecision>();
+  const decisionsById = new Map<string, EligibilityDecision>();
   const startedAt = Date.now();
 
   app.get('/healthz', (req, res) => {
@@ -179,10 +181,219 @@ export function createTeamAApp(): { app: Express; lockManager: SlotLockManager }
       const cid = (req as unknown as { correlationId: string }).correlationId;
       const decision = decisionsByReqId.get(req.params.id);
       if (!decision) throw new NotFoundError('EligibilityRequest', req.params.id);
+      decisionsById.set(decision.decision_id, decision);
       return sendSuccess(res, decision, cid);
     } catch (err) {
       return next(err);
     }
+  });
+
+  app.get('/api/v1/eligibility/decisions/:decisionId', (req, res, next) => {
+    try {
+      const cid = (req as unknown as { correlationId: string }).correlationId;
+      const found =
+        decisionsById.get(req.params.decisionId) ||
+        Array.from(decisionsByReqId.values()).find((d) => d.decision_id === req.params.decisionId);
+      if (!found) throw new NotFoundError('EligibilityDecision', req.params.decisionId);
+      return sendSuccess(res, found, cid);
+    } catch (err) {
+      return next(err);
+    }
+  });
+
+  app.get('/api/v1/drives/:driveId/queue', (req, res) => {
+    const cid = (req as unknown as { correlationId: string }).correlationId;
+    const driveId = req.params.driveId;
+    const items = Array.from(requestsById.values())
+      .filter((r) => r.drive_id === driveId)
+      .map((r, idx) => {
+        const dec = decisionsByReqId.get(r.request_id);
+        return {
+          request_id: r.request_id,
+          application_id: r.application_id,
+          student_id: r.student_id,
+          drive_id: r.drive_id,
+          priority: r.priority,
+          queue_position: idx + 1,
+          state: dec ? 'EVALUATED' : 'QUEUED',
+          estimated_evaluation_time_ms: (idx + 1) * 15,
+          submitted_at: r.submitted_at,
+          eligibility_result: dec?.eligibility_result,
+        };
+      });
+    return sendSuccess(
+      res,
+      {
+        drive_id: driveId,
+        policy: queue.policy,
+        queue_depth: items.length,
+        items,
+      },
+      cid,
+    );
+  });
+
+  app.post('/internal/v1/queue/policy', (req, res, next) => {
+    try {
+      const cid = (req as Request & { correlationId: string }).correlationId;
+      const policy = String(req.body?.policy || '').toUpperCase() as QueuePolicy;
+      if (!['FIFO', 'CIRCULAR', 'PRIORITY', 'HEAP'].includes(policy)) {
+        throw new ValidationError('Invalid queue policy. Use FIFO, CIRCULAR, PRIORITY, or HEAP.');
+      }
+      queuePolicy = policy;
+      queue = createQueue<EligibilityRequest>(policy);
+      const policies: QueuePolicy[] = ['FIFO', 'CIRCULAR', 'PRIORITY', 'HEAP'];
+      const comparison = policies.map((p) => {
+        const q = createQueue<{ id: string }>(p);
+        const t0 = performance.now();
+        for (let i = 0; i < 100; i++) {
+          q.enqueue({ id: String(i), payload: { id: String(i) }, priority: i % 5, enqueuedAt: Date.now() });
+        }
+        for (let i = 0; i < 100; i++) q.dequeue();
+        return {
+          policy: p,
+          ops_100_ms: Number((performance.now() - t0).toFixed(3)),
+          active: p === policy,
+        };
+      });
+      return sendSuccess(res, { active_policy: queue.policy, comparison }, cid);
+    } catch (err) {
+      return next(err);
+    }
+  });
+
+  app.post('/internal/v1/rules/evaluate', (req, res, next) => {
+    try {
+      const cid = (req as Request & { correlationId: string }).correlationId;
+      const { student, criteria, drive_id, compare_all } = req.body || {};
+      const drive = drive_id ? fixtures.drives.get(String(drive_id)) : undefined;
+      const targetCriteria = criteria || drive?.criteria;
+      if (!targetCriteria) throw new ValidationError('criteria or valid drive_id is required');
+      const reqSkills = targetCriteria.required_skills ?? targetCriteria.required_skill_tags ?? [];
+      const { invalid: invalidCrit } = validateSkillIds(reqSkills);
+      if (invalidCrit.length > 0) {
+        throw new ValidationError(`Unknown skill id: ${invalidCrit.join(', ')}`);
+      }
+      const pool: StudentProfile[] = student
+        ? [student as StudentProfile]
+        : Array.from(fixtures.students.values());
+      for (const s of pool) {
+        const { invalid } = validateSkillIds(s.skills || []);
+        if (invalid.length > 0) {
+          throw new ValidationError(`Unknown skill id: ${invalid.join(', ')}`);
+        }
+      }
+
+      if (compare_all !== false) {
+        const strategies: RuleChainingStrategy[] = [
+          'SEQUENTIAL_AND',
+          'WEIGHTED_PRIORITY',
+          'DECISION_TREE',
+        ];
+        const refOutputs = pool.map((s) => evaluateEligibility(s, targetCriteria, 'SEQUENTIAL_AND'));
+        const results = strategies.map((strategy) => {
+          const t0 = performance.now();
+          let matchesRef = 0;
+          const outcomes = pool.map((s, idx) => {
+            const out = evaluateEligibility(s, targetCriteria, strategy);
+            if (out.eligibility_result === refOutputs[idx].eligibility_result) matchesRef++;
+            return out;
+          });
+          const elapsedMs = Number((performance.now() - t0).toFixed(3));
+          return {
+            strategy,
+            evaluated_count: pool.length,
+            evaluation_time_ms: elapsedMs,
+            throughput_per_sec: elapsedMs > 0 ? Math.round((pool.length / elapsedMs) * 1000) : pool.length * 1000,
+            accuracy_vs_reference_percent: pool.length > 0 ? Math.round((matchesRef / pool.length) * 100) : 100,
+            eligible_count: outcomes.filter((o) => o.eligibility_result === ELIGIBILITY_RESULTS.ELIGIBLE).length,
+            conditional_count: outcomes.filter((o) => o.eligibility_result === ELIGIBILITY_RESULTS.CONDITIONAL).length,
+            not_eligible_count: outcomes.filter((o) => o.eligibility_result === ELIGIBILITY_RESULTS.NOT_ELIGIBLE).length,
+          };
+        });
+        return sendSuccess(res, { pool_size: pool.length, strategies: results }, cid);
+      }
+
+      const single = evaluateEligibility(
+        pool[0],
+        targetCriteria,
+        (req.body?.strategy as RuleChainingStrategy) || 'SEQUENTIAL_AND',
+      );
+      return sendSuccess(res, single, cid);
+    } catch (err) {
+      return next(err);
+    }
+  });
+
+  app.get('/api/v1/locks', (req, res) => {
+    const cid = (req as Request & { correlationId: string }).correlationId;
+    return sendSuccess(
+      res,
+      {
+        active_leases: lockManager.listActive(),
+        detected_deadlocks: lockManager.detectedDeadlocks,
+      },
+      cid,
+    );
+  });
+
+  app.post('/internal/v1/deadlocks/analyse', (req, res) => {
+    const cid = (req as Request & { correlationId: string }).correlationId;
+    const t0 = performance.now();
+    const edges = Array.isArray(req.body?.edges)
+      ? (req.body.edges as Array<{ from: string; to: string }>)
+      : [
+          { from: '2403036', to: '2403033' },
+          { from: '2403033', to: '2403001' },
+          { from: '2403001', to: '2403036' },
+        ];
+    const adj = new Map<string, string[]>();
+    for (const e of edges) {
+      const list = adj.get(e.from) || [];
+      list.push(e.to);
+      adj.set(e.from, list);
+    }
+    const visited = new Set<string>();
+    const stack = new Set<string>();
+    const pathNodes: string[] = [];
+    let cycle: string[] = [];
+
+    const dfs = (node: string): boolean => {
+      visited.add(node);
+      stack.add(node);
+      pathNodes.push(node);
+      for (const nextNode of adj.get(node) || []) {
+        if (!visited.has(nextNode)) {
+          if (dfs(nextNode)) return true;
+        } else if (stack.has(nextNode)) {
+          const idx = pathNodes.indexOf(nextNode);
+          cycle = [...pathNodes.slice(idx), nextNode];
+          return true;
+        }
+      }
+      stack.delete(node);
+      pathNodes.pop();
+      return false;
+    };
+
+    for (const node of adj.keys()) {
+      if (!visited.has(node) && dfs(node)) break;
+    }
+
+    const elapsedMs = Number((performance.now() - t0).toFixed(3));
+    return sendSuccess(
+      res,
+      {
+        cycle_detected: cycle.length > 0,
+        deadlock_cycle: cycle,
+        prevention_or_recovery_action:
+          cycle.length > 0
+            ? `Abort youngest waiter (${cycle[cycle.length - 2] ?? cycle[0]}) and release its slot lease`
+            : 'No wait-for cycle detected',
+        elapsed_ms: elapsedMs,
+      },
+      cid,
+    );
   });
 
   app.post('/internal/v1/locks/acquire', (req, res, next) => {
@@ -209,7 +420,7 @@ export function createTeamAApp(): { app: Express; lockManager: SlotLockManager }
     return sendSuccess(res, result, cid);
   });
 
-  app.get('/api/v1/eligibility/metrics', (req, res) => {
+  const metricsHandler = (req: Request, res: express.Response) => {
     const cid = (req as Request & { correlationId: string }).correlationId;
     return sendSuccess(
       res,
@@ -222,9 +433,15 @@ export function createTeamAApp(): { app: Express; lockManager: SlotLockManager }
       },
       cid,
     );
-  });
+  };
+
+  app.get('/api/v1/eligibility/metrics', metricsHandler);
+  app.get('/api/v1/metrics/eligibility', metricsHandler);
 
   app.get('/api/v1/eligibility/stream', (req, res) => {
+    telemetry.stream(req, res);
+  });
+  app.get('/api/v1/stream/eligibility', (req, res) => {
     telemetry.stream(req, res);
   });
 

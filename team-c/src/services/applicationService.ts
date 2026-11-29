@@ -12,9 +12,11 @@ import {
   DriveClosedError,
   IdempotencyConflictError,
   NotFoundError,
+  RuleConflictError,
   StateConflictError,
   ValidationError,
 } from '../../../shared/src/errorEnvelope';
+import { getSkillDisplayName } from '../../../shared/src/skillCatalog';
 import { QueryProcessor } from '../storage/queryProcessor';
 import { DbRecord } from '../storage/recordFormat';
 import { StorageManager } from '../storage/storageManager';
@@ -90,6 +92,52 @@ export class ApplicationService {
       }
       if (drive.state !== 'OPEN') {
         throw new StateConflictError(String(drive.state), 'APPLIED');
+      }
+
+      // Server-side hard eligibility enforcement (CGPA, backlogs, branch, attendance, required skills)
+      const crit = (drive.criteria || {}) as {
+        min_cgpa?: number;
+        max_backlogs?: number;
+        allowed_branches?: string[];
+        min_attendance?: number;
+        min_attendance_percent?: number;
+        required_skill_tags?: string[];
+        required_skills?: string[];
+      };
+      const failedRules: string[] = [];
+      if (Number(student.cgpa) < Number(crit.min_cgpa ?? 0)) {
+        failedRules.push(`Minimum CGPA ${crit.min_cgpa} required`);
+      }
+      if (Number(student.backlogs) > Number(crit.max_backlogs ?? 99)) {
+        failedRules.push(`Maximum ${crit.max_backlogs} backlogs allowed`);
+      }
+      if (
+        Array.isArray(crit.allowed_branches) &&
+        crit.allowed_branches.length > 0 &&
+        !crit.allowed_branches.includes(String(student.branch))
+      ) {
+        failedRules.push(`Open to branches: ${crit.allowed_branches.join(', ')}`);
+      }
+      const minAtt = Number(crit.min_attendance_percent ?? crit.min_attendance ?? 0);
+      const stuAtt = Number(student.attendance_percent ?? student.attendance ?? 0);
+      if (stuAtt < minAtt) {
+        failedRules.push(`Minimum ${minAtt}% attendance required`);
+      }
+      const reqSkills = crit.required_skills ?? crit.required_skill_tags ?? [];
+      const owned = new Set(
+        (Array.isArray(student.skills) ? student.skills : []).map((s) => String(s).toLowerCase()),
+      );
+      const missingSkills = reqSkills.filter((id) => !owned.has(String(id).toLowerCase()));
+      if (missingSkills.length > 0) {
+        failedRules.push(
+          `Missing required skills: ${missingSkills.map((id) => getSkillDisplayName(id)).join(', ')}`,
+        );
+      }
+      if (failedRules.length > 0) {
+        throw new RuleConflictError(
+          `You are not eligible for this drive (${failedRules.join('; ')}).`,
+          failedRules.map((msg) => ({ field: 'eligibility', reason: 'rule_conflict', message: msg })),
+        );
       }
 
       const app = await txn.insert(

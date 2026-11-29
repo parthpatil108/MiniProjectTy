@@ -7,117 +7,138 @@ import {
   RuleChainingStrategy,
   StudentProfile,
 } from '../../../shared/src/commonEnvelope';
+import { getSkillDisplayName } from '../../../shared/src/skillCatalog';
 
 export interface RuleEvaluationOutput {
   eligibility_result: EligibilityResult;
   failed_rules: string[];
+  missing_required_skills: string[];
+  missing_preferred_skills: string[];
+  preferred_coverage_percent: number;
+  recommendations: string[];
   strategy: RuleChainingStrategy;
   score: number;
 }
 
-interface RuleCheck {
-  code: string;
-  weight: number;
-  hard: boolean;
-  passes: (s: StudentProfile, c: DriveCriteria) => boolean;
+function normalizeList(items: string[] | undefined): string[] {
+  return (items || []).map((x) => x.trim().toLowerCase()).filter(Boolean);
 }
 
-const RULES: RuleCheck[] = [
-  {
-    code: 'MIN_CGPA',
-    weight: 35,
-    hard: true,
-    passes: (s, c) => s.cgpa >= c.min_cgpa,
-  },
-  {
-    code: 'MAX_BACKLOGS',
-    weight: 25,
-    hard: true,
-    passes: (s, c) => s.backlogs <= c.max_backlogs,
-  },
-  {
-    code: 'ALLOWED_BRANCH',
-    weight: 20,
-    hard: true,
-    passes: (s, c) => c.allowed_branches.length === 0 || c.allowed_branches.includes(s.branch),
-  },
-  {
-    code: 'MIN_ATTENDANCE',
-    weight: 10,
-    hard: false,
-    passes: (s, c) => s.attendance >= c.min_attendance,
-  },
-  {
-    code: 'REQUIRED_SKILLS',
-    weight: 10,
-    hard: false,
-    passes: (s, c) => {
-      if (c.required_skill_tags.length === 0) return true;
-      const owned = new Set(s.skills.map((x) => x.toLowerCase()));
-      return c.required_skill_tags.every((req) => owned.has(req.toLowerCase()));
-    },
-  },
-];
+function computeSkillCoverage(student: StudentProfile, criteria: DriveCriteria) {
+  const owned = new Set(normalizeList(student.skills));
+  const reqIds = criteria.required_skills ?? criteria.required_skill_tags ?? [];
+  const missingReqIds = reqIds.filter((id) => !owned.has(id.trim().toLowerCase()));
+  const missingReqNames = missingReqIds.map((id) => getSkillDisplayName(id));
+
+  const prefList = criteria.preferred_skills ?? [];
+  let totalPrefWeight = 0;
+  let matchedPrefWeight = 0;
+  const missingPrefNames: string[] = [];
+
+  for (const p of prefList) {
+    const w = Number(p.weightage) || 0;
+    totalPrefWeight += w;
+    if (owned.has(p.skill.trim().toLowerCase())) {
+      matchedPrefWeight += w;
+    } else {
+      missingPrefNames.push(getSkillDisplayName(p.skill));
+    }
+  }
+
+  const preferredCoveragePercent =
+    totalPrefWeight > 0 ? Math.round((matchedPrefWeight / totalPrefWeight) * 100) : 100;
+
+  return {
+    missingReqNames,
+    missingPrefNames,
+    preferredCoveragePercent,
+  };
+}
 
 export function evaluateEligibility(
   student: StudentProfile,
   criteria: DriveCriteria,
   strategy: RuleChainingStrategy = 'SEQUENTIAL_AND',
 ): RuleEvaluationOutput {
-  if (strategy === 'DECISION_TREE') {
-    const failed: string[] = [];
-    if (!RULES[0].passes(student, criteria)) failed.push('MIN_CGPA');
-    else if (!RULES[1].passes(student, criteria)) failed.push('MAX_BACKLOGS');
-    else if (!RULES[2].passes(student, criteria)) failed.push('ALLOWED_BRANCH');
-    else {
-      if (!RULES[3].passes(student, criteria)) failed.push('MIN_ATTENDANCE');
-      if (!RULES[4].passes(student, criteria)) failed.push('REQUIRED_SKILLS');
-    }
-    const hardFail = failed.some((f) => ['MIN_CGPA', 'MAX_BACKLOGS', 'ALLOWED_BRANCH'].includes(f));
-    const result =
-      failed.length === 0
-        ? ELIGIBILITY_RESULTS.ELIGIBLE
-        : hardFail
-          ? ELIGIBILITY_RESULTS.NOT_ELIGIBLE
-          : ELIGIBILITY_RESULTS.CONDITIONAL;
-    return { eligibility_result: result, failed_rules: failed, strategy, score: failed.length === 0 ? 100 : 50 };
-  }
+  const minAtt = criteria.min_attendance_percent ?? criteria.min_attendance ?? 0;
+  const stuAtt = student.attendance_percent ?? student.attendance ?? 0;
+  const { missingReqNames, missingPrefNames, preferredCoveragePercent } = computeSkillCoverage(
+    student,
+    criteria,
+  );
 
-  if (strategy === 'WEIGHTED_PRIORITY') {
-    let score = 0;
-    const failed: string[] = [];
-    let hardFail = false;
-    for (const rule of RULES) {
-      if (rule.passes(student, criteria)) {
-        score += rule.weight;
-      } else {
-        failed.push(rule.code);
-        if (rule.hard) hardFail = true;
+  const checkCgpa = student.cgpa >= criteria.min_cgpa;
+  const checkBacklogs = student.backlogs <= criteria.max_backlogs;
+  const checkBranch =
+    criteria.allowed_branches.length === 0 || criteria.allowed_branches.includes(student.branch);
+  const checkAtt = stuAtt >= minAtt;
+  const checkReqSkills = missingReqNames.length === 0;
+
+  const failed: string[] = [];
+
+  if (strategy === 'DECISION_TREE') {
+    if (!checkCgpa) failed.push('MIN_CGPA');
+    if (!checkBacklogs) failed.push('MAX_BACKLOGS');
+    if (!checkBranch) failed.push('ALLOWED_BRANCH');
+    if (!checkAtt) failed.push('MIN_ATTENDANCE');
+    if (!checkReqSkills) {
+      failed.push('REQUIRED_SKILLS');
+      for (const name of missingReqNames) failed.push(`MISSING_SKILL:${name}`);
+    }
+  } else if (strategy === 'WEIGHTED_PRIORITY') {
+    const checks: Array<[string, boolean]> = [
+      ['MIN_CGPA', checkCgpa],
+      ['MAX_BACKLOGS', checkBacklogs],
+      ['ALLOWED_BRANCH', checkBranch],
+      ['MIN_ATTENDANCE', checkAtt],
+      ['REQUIRED_SKILLS', checkReqSkills],
+    ];
+    for (const [code, ok] of checks) {
+      if (!ok) {
+        failed.push(code);
+        if (code === 'REQUIRED_SKILLS') {
+          for (const name of missingReqNames) failed.push(`MISSING_SKILL:${name}`);
+        }
       }
     }
-    const result =
-      !hardFail && score >= 85
-        ? ELIGIBILITY_RESULTS.ELIGIBLE
-        : !hardFail && score >= 70
-          ? ELIGIBILITY_RESULTS.CONDITIONAL
-          : ELIGIBILITY_RESULTS.NOT_ELIGIBLE;
-    return { eligibility_result: result, failed_rules: failed, strategy, score };
-  }
-
-  // SEQUENTIAL_AND (default)
-  const failed: string[] = [];
-  let hardFail = false;
-  for (const rule of RULES) {
-    if (!rule.passes(student, criteria)) {
-      failed.push(rule.code);
-      if (rule.hard) hardFail = true;
+  } else {
+    // SEQUENTIAL_AND
+    if (!checkCgpa) failed.push('MIN_CGPA');
+    if (!checkBacklogs) failed.push('MAX_BACKLOGS');
+    if (!checkBranch) failed.push('ALLOWED_BRANCH');
+    if (!checkAtt) failed.push('MIN_ATTENDANCE');
+    if (!checkReqSkills) {
+      failed.push('REQUIRED_SKILLS');
+      for (const name of missingReqNames) failed.push(`MISSING_SKILL:${name}`);
     }
   }
-  const result =
-    failed.length === 0
-      ? ELIGIBILITY_RESULTS.ELIGIBLE
-      : hardFail
-        ? ELIGIBILITY_RESULTS.NOT_ELIGIBLE
-        : ELIGIBILITY_RESULTS.CONDITIONAL;
-  return { eligibility_result: result, failed_rules: failed, strategy, score: failed.length === 0 ? 100 : 0 };
+
+  const hardPass = checkCgpa && checkBacklogs && checkBranch && checkAtt && checkReqSkills;
+  let eligibility_result: EligibilityResult;
+  const recommendations: string[] = [];
+
+  if (!hardPass) {
+    eligibility_result = ELIGIBILITY_RESULTS.NOT_ELIGIBLE;
+  } else if (preferredCoveragePercent < 50) {
+    eligibility_result = ELIGIBILITY_RESULTS.CONDITIONAL;
+    recommendations.push(`Improve these skills: ${missingPrefNames.join(', ')}`);
+  } else {
+    eligibility_result = ELIGIBILITY_RESULTS.ELIGIBLE;
+    if (missingPrefNames.length > 0) {
+      recommendations.push(`Optional skills to strengthen: ${missingPrefNames.join(', ')}`);
+    }
+  }
+
+  const baseScore = hardPass ? Math.round(60 + (preferredCoveragePercent * 40) / 100) : Math.max(0, 50 - failed.length * 10);
+
+  return {
+    eligibility_result,
+    failed_rules: failed,
+    missing_required_skills: missingReqNames,
+    missing_preferred_skills: missingPrefNames,
+    preferred_coverage_percent: preferredCoveragePercent,
+    recommendations,
+    strategy,
+    score: baseScore,
+  };
 }

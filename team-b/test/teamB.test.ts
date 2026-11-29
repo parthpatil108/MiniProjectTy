@@ -25,12 +25,30 @@ describe('Team B — Skill Graph, AVL Shortlist Index & Ranking', () => {
 
     const sug = await request(app).get('/api/v1/rankings/suggestions?prefix=py');
     expect(sug.status).toBe(200);
-    expect(sug.body.data.suggestions).toContain('Python');
+    expect(sug.body.data.suggestions).toContain('python');
 
     const badVer = await request(app)
       .post('/api/v1/rankings/compute')
       .send({ drive_id: 'DRV001', graph_version: '99999' });
     expect(badVer.status).toBe(409);
     expect(badVer.body.error.code).toBe('VERSION_MISMATCH');
+
+    const profiles = await request(app).get('/api/v1/profiles');
+    expect(profiles.status).toBe(200);
+    expect(profiles.body.data.representation_comparison).toHaveProperty('adj_list_bytes_est');
+
+    const lookup = await request(app).get('/internal/v1/shortlist-index/2403036?drive_id=DRV001');
+    expect(lookup.status).toBe(200);
+    expect(lookup.body.data).toHaveProperty('avl_lookup_us');
+
+    const badWeights = await request(app)
+      .post('/api/v1/rankings/compute')
+      .send({ drive_id: 'DRV001', weights: { cgpa: 50, skills: 10, attendance: 10, project: 0 } });
+    expect(badWeights.status).toBe(400);
+
+    const badSkill = await request(app)
+      .put('/internal/v1/profiles/students/2403036')
+      .send({ branch: 'CSE', cgpa: 9.0, backlogs: 0, attendance: 90, skills: ['invalid_skill'] });
+    expect(badSkill.status).toBe(400);
   });
 });

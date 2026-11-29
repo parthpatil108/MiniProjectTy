@@ -142,6 +142,9 @@ export interface StudentProfile {
   cgpa: number;
   backlogs: number;
   attendance: number;
+  attendance_percent?: number;
+  project_score?: number;
+  resume_version?: string;
   year?: number;
   skills: string[];
   academic_verified: boolean;
@@ -152,12 +155,20 @@ export interface StudentProfile {
   updated_at?: string;
 }
 
+export interface PreferredSkillWeight {
+  skill: string;
+  weightage: number;
+}
+
 export interface DriveCriteria {
   min_cgpa: number;
   max_backlogs: number;
   allowed_branches: string[];
   min_attendance: number;
+  min_attendance_percent?: number;
   required_skill_tags: string[];
+  required_skills?: string[];
+  preferred_skills?: PreferredSkillWeight[];
 }
 
 export interface Drive {

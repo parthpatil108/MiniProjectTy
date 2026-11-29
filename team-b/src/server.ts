@@ -91,9 +91,27 @@ export function createTeamBApp(): { app: Express; rankingService: RankingService
   app.post('/api/v1/rankings/compute', (req, res, next) => {
     try {
       const cid = (req as Request & { correlationId: string }).correlationId;
-      const { drive_id, graph_version, algorithm, constraints } = req.body || {};
+      const {
+        drive_id,
+        graph_version,
+        algorithm,
+        optimization_metric,
+        constraints,
+        weights,
+        candidate_pool,
+        preview,
+      } = req.body || {};
       if (!drive_id) throw new ValidationError('drive_id is required');
-      const result = rankingService.computeRanking({ drive_id, graph_version, algorithm, constraints });
+      const result = rankingService.computeRanking({
+        drive_id,
+        graph_version,
+        algorithm,
+        optimization_metric,
+        constraints,
+        weights,
+        candidate_pool,
+        preview,
+      });
       return sendSuccess(res, result, cid);
     } catch (err) {
       return next(err);
@@ -107,9 +125,44 @@ export function createTeamBApp(): { app: Express; rankingService: RankingService
     return sendSuccess(res, { prefix, suggestions }, cid);
   });
 
+  app.get('/api/v1/rankings/:rankingId', (req, res, next) => {
+    try {
+      const cid = (req as unknown as { correlationId: string }).correlationId;
+      return sendSuccess(res, rankingService.getRanking(req.params.rankingId), cid);
+    } catch (err) {
+      return next(err);
+    }
+  });
+
+  app.get('/api/v1/profiles', (req, res) => {
+    const cid = (req as unknown as { correlationId: string }).correlationId;
+    return sendSuccess(res, rankingService.getProfiles(), cid);
+  });
+
+  app.get('/internal/v1/shortlist-index/:key', (req, res) => {
+    const cid = (req as unknown as { correlationId: string }).correlationId;
+    const driveId = req.query.drive_id ? String(req.query.drive_id) : undefined;
+    return sendSuccess(res, rankingService.lookupShortlist(req.params.key, driveId), cid);
+  });
+
+  app.post('/internal/v1/shortlist-cache/invalidate', (req, res) => {
+    const cid = (req as Request & { correlationId: string }).correlationId;
+    return sendSuccess(res, rankingService.invalidateCache(), cid);
+  });
+
   app.get('/api/v1/analytics/cohort', (req, res) => {
     const cid = (req as Request & { correlationId: string }).correlationId;
     return sendSuccess(res, rankingService.getCohortAnalytics(), cid);
+  });
+
+  app.post('/api/v1/analytics/analyse', (req, res) => {
+    const cid = (req as Request & { correlationId: string }).correlationId;
+    return sendSuccess(res, rankingService.analyseCohort(req.body || {}), cid);
+  });
+
+  app.get('/api/v1/metrics/ranking', (req, res) => {
+    const cid = (req as Request & { correlationId: string }).correlationId;
+    return sendSuccess(res, rankingService.getRankingMetrics(), cid);
   });
 
   app.use(errorHandler);

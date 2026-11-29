@@ -89,4 +89,51 @@ describe('Team A — Eligibility, Queues & Slot Locks', () => {
     expect(rel2.status).toBe(200);
     expect(rel2.body.data.alreadyReleased).toBe(true);
   });
+
+  test('all three rule-chaining strategies agree on ELIGIBLE, CONDITIONAL, and NOT_ELIGIBLE skill cases', async () => {
+    const baseStudent = {
+      student_id: '2403036',
+      name: 'Aditya',
+      email: '2403036@ritindia.edu',
+      branch: 'CSE',
+      cgpa: 9.0,
+      backlogs: 0,
+      attendance: 90,
+      skills: ['java', 'sql', 'oop', 'dbms', 'testing'],
+      academic_verified: true,
+    };
+    const criteria = {
+      min_cgpa: 7.5,
+      max_backlogs: 0,
+      allowed_branches: ['CSE', 'IT'],
+      min_attendance: 75,
+      required_skill_tags: ['java', 'sql', 'oop'],
+      preferred_skills: [
+        { skill: 'dbms', weightage: 60 },
+        { skill: 'testing', weightage: 40 },
+      ],
+    };
+    const condStudent = { ...baseStudent, skills: ['java', 'sql', 'oop', 'testing'] }; // 40% pref < 50%
+    const failStudent = { ...baseStudent, skills: ['java', 'sql'] }; // missing required oop
+
+    for (const strat of ['SEQUENTIAL_AND', 'WEIGHTED_PRIORITY', 'DECISION_TREE'] as const) {
+      expect(evaluateEligibility(baseStudent, criteria, strat).eligibility_result).toBe('ELIGIBLE');
+      expect(evaluateEligibility(condStudent, criteria, strat).eligibility_result).toBe('CONDITIONAL');
+      const failOut = evaluateEligibility(failStudent, criteria, strat);
+      expect(failOut.eligibility_result).toBe('NOT_ELIGIBLE');
+      expect(failOut.missing_required_skills).toContain('Object-Oriented Programming');
+    }
+
+    const { app } = createTeamAApp();
+    const evalRes = await request(app).post('/internal/v1/rules/evaluate').send({ drive_id: 'DRV001', compare_all: true });
+    expect(evalRes.status).toBe(200);
+    expect(evalRes.body.data.strategies).toHaveLength(3);
+    for (const s of evalRes.body.data.strategies) {
+      expect(s.accuracy_vs_reference_percent).toBe(100);
+    }
+
+    const dl = await request(app).post('/internal/v1/deadlocks/analyse').send({});
+    expect(dl.status).toBe(200);
+    expect(dl.body.data.cycle_detected).toBe(true);
+  });
 });

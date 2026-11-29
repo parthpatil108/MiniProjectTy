@@ -67,7 +67,7 @@ export function createTeamCApp(dataDir = path.resolve(__dirname, 'data')): TeamC
   app.use(createDrivesRouter(masterData));
   app.use(createApplicationsRouter(appService));
   app.use(createOffersRouter(offerService));
-  app.use(createAuditRouter(auditService, outboxPublisher));
+  app.use(createAuditRouter(auditService, outboxPublisher, queryProcessor, storage));
   app.use(createReportsRouter(auditService));
   app.use(errorHandler);
 

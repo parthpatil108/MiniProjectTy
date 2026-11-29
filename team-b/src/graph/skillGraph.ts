@@ -24,9 +24,11 @@ export class VersionedSkillGraph {
 
   upsertDrive(drive: Drive): number {
     this.drives.set(drive.drive_id, drive);
+    const req = drive.criteria?.required_skills ?? drive.criteria?.required_skill_tags ?? [];
+    const pref = (drive.criteria?.preferred_skills ?? []).map((p) => p.skill);
     this.adjList.set(
       drive.drive_id,
-      new Set((drive.criteria?.required_skill_tags || []).map((s) => s.toLowerCase())),
+      new Set([...req, ...pref].map((s) => s.toLowerCase())),
     );
     this.version++;
     this._rebuildMatrix();
@@ -45,8 +47,69 @@ export class VersionedSkillGraph {
     return Array.from(this.students.values());
   }
 
+  getDrives(): Drive[] {
+    return Array.from(this.drives.values());
+  }
+
   getDrive(driveId: string): Drive | undefined {
     return this.drives.get(driveId);
+  }
+
+  getCoverageSummary(studentId: string, driveId: string) {
+    const student = this.students.get(studentId);
+    const drive = this.drives.get(driveId);
+    if (!student || !drive) return null;
+    const owned = this.getEntitySkills(studentId);
+    const req = drive.criteria?.required_skills ?? drive.criteria?.required_skill_tags ?? [];
+    const pref = drive.criteria?.preferred_skills ?? [];
+    const matchedRequired = req.filter((s) => owned.has(s.toLowerCase()));
+    const missingRequired = req.filter((s) => !owned.has(s.toLowerCase()));
+    const matchedPreferred = pref.filter((p) => owned.has(p.skill.toLowerCase()));
+    const missingPreferred = pref.filter((p) => !owned.has(p.skill.toLowerCase()));
+    const totalPrefW = pref.reduce((sum, p) => sum + (Number(p.weightage) || 0), 0);
+    const matchedPrefW = matchedPreferred.reduce((sum, p) => sum + (Number(p.weightage) || 0), 0);
+    return {
+      matched_required: matchedRequired,
+      missing_required: missingRequired,
+      matched_preferred: matchedPreferred.map((p) => p.skill),
+      missing_preferred: missingPreferred.map((p) => p.skill),
+      required_coverage_percent: req.length > 0 ? Math.round((matchedRequired.length / req.length) * 100) : 100,
+      preferred_coverage_percent: totalPrefW > 0 ? Math.round((matchedPrefW / totalPrefW) * 100) : 100,
+    };
+  }
+
+  compareRepresentations(): {
+    entities: number;
+    skills: number;
+    adj_list_bytes_est: number;
+    adj_matrix_bytes_est: number;
+    adj_list_lookup_ns: number;
+    adj_matrix_lookup_ns: number;
+  } {
+    const dims = this.matrixDimensions();
+    let edgeCount = 0;
+    for (const s of this.adjList.values()) edgeCount += s.size;
+    const adjListBytes = this.adjList.size * 48 + edgeCount * 32;
+    const adjMatrixBytes = dims.entities * dims.skills * 8;
+    const sampleEntity = this.adjList.keys().next().value as string | undefined;
+    const sampleSkill = this.skillIndex.keys().next().value as string | undefined;
+    const t0 = performance.now();
+    for (let i = 0; i < 500; i++) {
+      if (sampleEntity && sampleSkill) this.adjList.get(sampleEntity)?.has(sampleSkill);
+    }
+    const t1 = performance.now();
+    for (let i = 0; i < 500; i++) {
+      if (sampleEntity && sampleSkill) this.hasMatrixEdge(sampleEntity, sampleSkill);
+    }
+    const t2 = performance.now();
+    return {
+      entities: dims.entities,
+      skills: dims.skills,
+      adj_list_bytes_est: adjListBytes,
+      adj_matrix_bytes_est: adjMatrixBytes,
+      adj_list_lookup_ns: Math.round(((t1 - t0) * 1e6) / 500),
+      adj_matrix_lookup_ns: Math.round(((t2 - t1) * 1e6) / 500),
+    };
   }
 
   getEntitySkills(entityId: string): Set<string> {

@@ -155,7 +155,7 @@ describe('Team C: Account Registration, Auth & Drive Management', () => {
         package: '15 LPA',
         seats: 2,
         deadline: new Date(Date.now() + 86400000).toISOString(),
-        criteria: { min_cgpa: 7.5, max_backlogs: 0, allowed_branches: ['CSE', 'IT'], min_attendance: 75, required_skill_tags: ['Python'] },
+        criteria: { min_cgpa: 7.5, max_backlogs: 0, allowed_branches: ['CSE', 'IT'], min_attendance: 75, required_skill_tags: ['python'] },
       });
     expect(created.status).toBe(201);
     const driveId = created.body.data.drive.drive_id as string;
@@ -166,7 +166,7 @@ describe('Team C: Account Registration, Auth & Drive Management', () => {
       .set('Authorization', `Bearer ${tpoToken}`)
       .send({
         expectedVersion: 1,
-        criteria: { min_cgpa: 8.0, max_backlogs: 0, allowed_branches: ['CSE'], min_attendance: 75, required_skill_tags: ['Python'] },
+        criteria: { min_cgpa: 8.0, max_backlogs: 0, allowed_branches: ['CSE'], min_attendance: 75, required_skill_tags: ['python'] },
       });
     expect(updated.status).toBe(200);
     expect(updated.body.data.drive.criteria_version).toBe(2);
@@ -212,5 +212,21 @@ describe('Team C: Account Registration, Auth & Drive Management', () => {
       .set('Authorization', `Bearer ${adminToken}`);
     expect(delOk.status).toBe(200);
     expect(queryProcessor.find('drives', { filter: { drive_id: 'DRV006' } }).rows).toHaveLength(0);
+
+    // Unknown skill rejected with 400
+    const badSkill = await request(app)
+      .patch('/api/v1/students/2403036')
+      .set('Authorization', `Bearer ${studentToken}`)
+      .send({ skills: ['nonexistent_skill'] });
+    expect(badSkill.status).toBe(400);
+
+    // Student 2403033 misses required skills for DRV003 (linux, cloud_basics, cn) -> 409 RULE_CONFLICT
+    const blockedApp = await request(app)
+      .post('/api/v1/applications')
+      .set('Authorization', `Bearer ${studentToken}`)
+      .set('Idempotency-Key', 'app-skill-blocked')
+      .send({ student_id: '2403033', drive_id: 'DRV003', resume_version: 'v1.2', consent: true });
+    expect(blockedApp.status).toBe(409);
+    expect(blockedApp.body.error.code).toBe('RULE_CONFLICT');
   });
 });

@@ -16,6 +16,7 @@ import {
   UnauthorizedError,
   ValidationError,
 } from '../../../shared/src/errorEnvelope';
+import { validateSkillIds } from '../../../shared/src/skillCatalog';
 import { QueryProcessor } from '../storage/queryProcessor';
 import { DbRecord } from '../storage/recordFormat';
 import { StorageManager } from '../storage/storageManager';
@@ -65,6 +66,9 @@ export class UserService {
       branch?: unknown;
       cgpa?: unknown;
       backlogs?: unknown;
+      attendance?: unknown;
+      attendance_percent?: unknown;
+      skills?: unknown;
     },
     idempotencyKey: string,
     correlationId: string,
@@ -75,6 +79,19 @@ export class UserService {
     const branch = typeof input.branch === 'string' ? input.branch.trim() : '';
     const cgpa = Number(input.cgpa);
     const backlogs = Number(input.backlogs ?? 0);
+    const attendance = Number(input.attendance_percent ?? input.attendance ?? 85);
+    const rawSkills = Array.isArray(input.skills) ? input.skills : [];
+    const { valid: validSkills, invalid: invalidSkills } = validateSkillIds(rawSkills);
+    if (invalidSkills.length > 0) {
+      throw new ValidationError(`Unknown skill id: ${invalidSkills.join(', ')}`, [
+        { field: 'skills', reason: 'unknown_skill', message: invalidSkills.join(', ') },
+      ]);
+    }
+    if (Number.isNaN(attendance) || attendance < 0 || attendance > 100) {
+      throw new ValidationError('Attendance must be between 0 and 100.', [
+        { field: 'attendance_percent', reason: 'out_of_range' },
+      ]);
+    }
 
     if (name.length < 2 || name.length > 80) {
       throw new ValidationError('Full name must be between 2 and 80 characters.', [
@@ -164,9 +181,12 @@ export class UserService {
           branch,
           cgpa,
           backlogs,
-          attendance: 85,
+          attendance,
+          attendance_percent: attendance,
+          project_score: 75,
+          resume_version: 'v1.0',
           year: 4,
-          skills: [],
+          skills: validSkills,
           academic_verified: false,
         },
         studentId,

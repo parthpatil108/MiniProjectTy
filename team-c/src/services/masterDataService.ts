@@ -7,6 +7,7 @@ import {
   STUDENT_ID_REGEX,
 } from '../../../shared/src/commonEnvelope';
 import { AppError, NotFoundError, ValidationError } from '../../../shared/src/errorEnvelope';
+import { validateSkillIds } from '../../../shared/src/skillCatalog';
 import { QueryProcessor } from '../storage/queryProcessor';
 import { DbRecord } from '../storage/recordFormat';
 import { TransactionManager } from '../txn/transactionManager';
@@ -106,7 +107,35 @@ export class MasterDataService {
     }
     if (patch.skills !== undefined) {
       if (!Array.isArray(patch.skills)) throw new ValidationError('Skills must be a list.');
-      cleanPatch.skills = patch.skills.map((s) => String(s).trim()).filter(Boolean);
+      const { valid, invalid } = validateSkillIds(patch.skills);
+      if (invalid.length > 0) {
+        throw new ValidationError(`Unknown skill id: ${invalid.join(', ')}`, [
+          { field: 'skills', reason: 'unknown_skill', message: invalid.join(', ') },
+        ]);
+      }
+      cleanPatch.skills = valid;
+    }
+    if (patch.attendance !== undefined || patch.attendance_percent !== undefined) {
+      const a = Number(patch.attendance_percent ?? patch.attendance);
+      if (Number.isNaN(a) || a < 0 || a > 100) {
+        throw new ValidationError('Attendance must be between 0 and 100.');
+      }
+      cleanPatch.attendance = a;
+      cleanPatch.attendance_percent = a;
+    }
+    if (patch.project_score !== undefined) {
+      const p = Number(patch.project_score);
+      if (Number.isNaN(p) || p < 0 || p > 100) {
+        throw new ValidationError('Project score must be between 0 and 100.');
+      }
+      cleanPatch.project_score = p;
+    }
+    if (patch.resume_version !== undefined) {
+      const rv = String(patch.resume_version).trim();
+      if (!rv || rv.length > 32) {
+        throw new ValidationError('Resume version must be 1 to 32 characters.');
+      }
+      cleanPatch.resume_version = rv;
     }
 
     const updated = await this.txnManager.run(async (txn) => {
@@ -149,18 +178,49 @@ export class MasterDataService {
   private _validateCriteria(raw: Record<string, unknown>) {
     const minCgpa = Number(raw.min_cgpa ?? 0);
     const maxBacklogs = Number(raw.max_backlogs ?? 0);
-    const minAttendance = Number(raw.min_attendance ?? 75);
+    const minAttendance = Number(raw.min_attendance_percent ?? raw.min_attendance ?? 75);
     const branches = Array.isArray(raw.allowed_branches)
       ? raw.allowed_branches.map((b) => String(b).trim()).filter(Boolean)
       : [];
-    const skills = Array.isArray(raw.required_skill_tags)
-      ? raw.required_skill_tags.map((s) => String(s).trim()).filter(Boolean)
-      : [];
+    const rawReq = Array.isArray(raw.required_skills)
+      ? raw.required_skills
+      : Array.isArray(raw.required_skill_tags)
+        ? raw.required_skill_tags
+        : [];
+    const { valid: reqSkills, invalid: invalidReq } = validateSkillIds(rawReq);
+    if (invalidReq.length > 0) {
+      throw new ValidationError(`Unknown skill id: ${invalidReq.join(', ')}`, [
+        { field: 'required_skills', reason: 'unknown_skill', message: invalidReq.join(', ') },
+      ]);
+    }
+    const rawPref = Array.isArray(raw.preferred_skills) ? raw.preferred_skills : [];
+    const prefSkills = rawPref.map((p) => ({
+      skill: String((p as { skill?: unknown }).skill ?? '').trim(),
+      weightage: Number((p as { weightage?: unknown }).weightage ?? 0),
+    }));
+    const { invalid: invalidPref } = validateSkillIds(prefSkills.map((p) => p.skill));
+    if (invalidPref.length > 0) {
+      throw new ValidationError(`Unknown skill id: ${invalidPref.join(', ')}`, [
+        { field: 'preferred_skills', reason: 'unknown_skill', message: invalidPref.join(', ') },
+      ]);
+    }
+    if (prefSkills.length > 0) {
+      if (prefSkills.some((p) => Number.isNaN(p.weightage) || p.weightage <= 0)) {
+        throw new ValidationError('Preferred skill weightage must be positive.');
+      }
+      const totalWeight = prefSkills.reduce((s, p) => s + p.weightage, 0);
+      if (Math.abs(totalWeight - 100) > 0.01) {
+        throw new ValidationError(`Preferred skill weights must sum to 100 (got ${totalWeight}).`);
+      }
+    }
     if (Number.isNaN(minCgpa) || minCgpa < 0 || minCgpa > 10) {
       throw new ValidationError('Minimum CGPA must be between 0 and 10.');
     }
     if (!Number.isInteger(maxBacklogs) || maxBacklogs < 0) {
       throw new ValidationError('Maximum backlogs must be 0 or more.');
+    }
+    if (Number.isNaN(minAttendance) || minAttendance < 0 || minAttendance > 100) {
+      throw new ValidationError('Minimum attendance must be between 0 and 100.');
     }
     if (branches.length === 0) {
       throw new ValidationError('Select at least one allowed branch.');
@@ -170,7 +230,10 @@ export class MasterDataService {
       max_backlogs: maxBacklogs,
       allowed_branches: branches,
       min_attendance: minAttendance,
-      required_skill_tags: skills,
+      min_attendance_percent: minAttendance,
+      required_skill_tags: reqSkills,
+      required_skills: reqSkills,
+      preferred_skills: prefSkills,
     };
   }
 
