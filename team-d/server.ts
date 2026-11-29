@@ -1,13 +1,12 @@
-// Team D (BFF): Thin aggregator and proxy server on port 3000 with JWT login and SSE bridging.
-// Never stores domain data; forwards requests to Teams A, B, and C.
 import fs from 'node:fs';
 import path from 'node:path';
 import express, { Express, NextFunction, Request, Response } from 'express';
+import { v4 as uuidv4 } from 'uuid';
 import {
   API_VERSION,
   ROLES,
   TokenPayload,
-  UserRole,
+  UserAccount,
   log,
   resolveCorrelationId,
   signJwt,
@@ -21,30 +20,10 @@ import {
 } from '../shared/src/errorEnvelope';
 import { sendSuccess } from '../shared/src/responseEnvelope';
 
-interface SeedUser {
-  user_id: string;
-  role: UserRole;
-  name: string;
-  email: string;
-  password: string;
-  student_id: string | null;
-}
-
 interface AuthedRequest extends Request {
   correlationId: string;
   user?: TokenPayload;
   rawAuth?: string;
-}
-
-function loadSeedUsers(): SeedUser[] {
-  const candidates = [
-    path.resolve(__dirname, '../shared/fixtures/seed/seed.json'),
-    path.resolve(__dirname, '../../shared/fixtures/seed/seed.json'),
-  ];
-  const seedPath = candidates.find((p) => fs.existsSync(p));
-  if (!seedPath) return [];
-  const raw = JSON.parse(fs.readFileSync(seedPath, 'utf8')) as { users?: SeedUser[] };
-  return raw.users || [];
 }
 
 async function callJson<T>(
@@ -98,7 +77,6 @@ export function createTeamDApp(): Express {
   const teamAUrl = process.env.TEAM_A_URL || 'http://127.0.0.1:3001';
   const teamBUrl = process.env.TEAM_B_URL || 'http://127.0.0.1:3002';
   const teamCUrl = process.env.TEAM_C_URL || 'http://127.0.0.1:3003';
-  const users = loadSeedUsers();
   const startedAt = Date.now();
 
   const requireSession = (req: Request, _res: Response, next: NextFunction) => {
@@ -124,7 +102,7 @@ export function createTeamDApp(): Express {
     );
   });
 
-  app.post('/api/v1/ui/session', (req, res, next) => {
+  app.post('/api/v1/ui/session', async (req, res, next) => {
     try {
       const r = req as AuthedRequest;
       const { email, password } = (req.body || {}) as { email?: string; password?: string };
@@ -133,16 +111,23 @@ export function createTeamDApp(): Express {
           { field: 'email', reason: 'required' },
         ]);
       }
-      const found = users.find(
-        (u) => u.email.toLowerCase() === email.trim().toLowerCase() && u.password === password,
+      const verifyRes = await callJson<{ data?: { user: UserAccount }; error?: unknown }>(
+        `${teamCUrl}/internal/v1/users/verify`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ email: email.trim(), password }),
+        },
+        r.correlationId,
+        'team-c',
       );
-      if (!found) {
-        throw new UnauthorizedError('Invalid credentials');
+      if (verifyRes.status >= 400 || !verifyRes.body.data?.user) {
+        return res.status(verifyRes.status).json(verifyRes.body);
       }
+      const found = verifyRes.body.data.user;
       const token = signJwt({
         sub: found.user_id,
         role: found.role,
-        name: found.name,
+        name: found.display_name,
         email: found.email,
         student_id: found.student_id,
       });
@@ -153,12 +138,57 @@ export function createTeamDApp(): Express {
           user: {
             user_id: found.user_id,
             role: found.role,
-            name: found.name,
+            name: found.display_name,
             email: found.email,
             student_id: found.student_id,
           },
         },
         r.correlationId,
+      );
+    } catch (err) {
+      return next(err);
+    }
+  });
+
+  app.post('/api/v1/ui/register', async (req, res, next) => {
+    try {
+      const r = req as AuthedRequest;
+      const idemKey = req.header('Idempotency-Key') || uuidv4();
+      const regRes = await callJson<{ data?: { user: UserAccount; student: unknown }; error?: unknown }>(
+        `${teamCUrl}/api/v1/users/register`,
+        {
+          method: 'POST',
+          headers: { 'Idempotency-Key': idemKey },
+          body: JSON.stringify(req.body || {}),
+        },
+        r.correlationId,
+        'team-c',
+      );
+      if (regRes.status >= 400 || !regRes.body.data?.user) {
+        return res.status(regRes.status).json(regRes.body);
+      }
+      const found = regRes.body.data.user;
+      const token = signJwt({
+        sub: found.user_id,
+        role: found.role,
+        name: found.display_name,
+        email: found.email,
+        student_id: found.student_id,
+      });
+      return sendSuccess(
+        res,
+        {
+          token,
+          user: {
+            user_id: found.user_id,
+            role: found.role,
+            name: found.display_name,
+            email: found.email,
+            student_id: found.student_id,
+          },
+        },
+        r.correlationId,
+        201,
       );
     } catch (err) {
       return next(err);
@@ -185,11 +215,9 @@ export function createTeamDApp(): Express {
         callJson<{ data: { drives: unknown[] } }>(`${teamCUrl}/api/v1/drives`, { headers: auth }, r.correlationId, 'team-c'),
         callJson<{ data: { applications: unknown[] } }>(`${teamCUrl}/api/v1/applications`, { headers: auth }, r.correlationId, 'team-c'),
         callJson<{ data: unknown }>(`${teamBUrl}/api/v1/analytics/cohort`, { headers: auth }, r.correlationId, 'team-b').catch(() => {
-          alerts.push('Ranking analytics temporarily degraded');
           return null;
         }),
         callJson<{ data: unknown }>(`${teamAUrl}/api/v1/eligibility/metrics`, { headers: auth }, r.correlationId, 'team-a').catch(() => {
-          alerts.push('Eligibility telemetry temporarily degraded');
           return null;
         }),
       ]);
@@ -286,6 +314,12 @@ export function createTeamDApp(): Express {
 
   app.get('/api/v1/drives', requireSession, proxyTo(teamCUrl, 'team-c'));
   app.post('/api/v1/drives', requireSession, proxyTo(teamCUrl, 'team-c'));
+  app.patch('/api/v1/drives/:id', requireSession, proxyTo(teamCUrl, 'team-c'));
+  app.post('/api/v1/drives/:id/close', requireSession, proxyTo(teamCUrl, 'team-c'));
+  app.post('/api/v1/drives/:id/reopen', requireSession, proxyTo(teamCUrl, 'team-c'));
+  app.delete('/api/v1/drives/:id', requireSession, proxyTo(teamCUrl, 'team-c'));
+  app.get('/api/v1/users', requireSession, proxyTo(teamCUrl, 'team-c'));
+  app.patch('/api/v1/users/:id/status', requireSession, proxyTo(teamCUrl, 'team-c'));
   app.get('/api/v1/students', requireSession, proxyTo(teamCUrl, 'team-c'));
   app.get('/api/v1/students/:id', requireSession, proxyTo(teamCUrl, 'team-c'));
   app.patch('/api/v1/students/:id', requireSession, proxyTo(teamCUrl, 'team-c'));

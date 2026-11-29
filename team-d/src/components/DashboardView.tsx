@@ -1,14 +1,12 @@
-// Team D (UI): Main overview page showing KPI cards and active recruitment drives.
+// Team D (UI): Main overview page showing placement counts and active recruitment drives.
 import React, { useEffect, useState } from 'react';
-import { Application, Drive } from '../../../shared/src/commonEnvelope';
-import { PortalApiError, portalApi } from '../portalApi';
+import type { Application, Drive } from '../../../shared/src/commonEnvelope';
+import { PortalApiError, formatDate, portalApi } from '../portalApi';
 
 export const DashboardView: React.FC<{ onNavigate: (path: string) => void }> = ({ onNavigate }) => {
   const [data, setData] = useState<{
     drives: Drive[];
     applications: Application[];
-    alerts: string[];
-    freshness: string;
     cohort: { total_students: number } | null;
   } | null>(null);
   const [error, setError] = useState('');
@@ -17,11 +15,11 @@ export const DashboardView: React.FC<{ onNavigate: (path: string) => void }> = (
     portalApi
       .getDashboard()
       .then((res) => setData(res))
-      .catch((err) => setError(err instanceof PortalApiError ? err.actionHint : 'Failed to load dashboard'));
+      .catch((err) => setError(err instanceof PortalApiError ? err.actionHint : 'Could not load dashboard.'));
   }, []);
 
   if (error) return <div className="card form-error">{error}</div>;
-  if (!data) return <div className="card">Loading dashboard…</div>;
+  if (!data) return <div className="card">Loading overview…</div>;
 
   const openDrives = data.drives.filter((d) => d.state === 'OPEN');
   const offers = data.applications.filter((a) => a.state === 'OFFER_ISSUED' || a.state === 'SELECTED');
@@ -31,18 +29,9 @@ export const DashboardView: React.FC<{ onNavigate: (path: string) => void }> = (
       <div className="page-header row between" style={{ marginBottom: '1.25rem' }}>
         <div>
           <h1>Placement Overview</h1>
-          <p className="sub">Live aggregated state across Eligibility, Ranking, and System of Record.</p>
+          <p className="sub">Summary of active campus drives, applications, and offers.</p>
         </div>
-        <span className="small muted mono">Freshness: {new Date(data.freshness).toLocaleTimeString()}</span>
       </div>
-
-      {data.alerts.length > 0 && (
-        <div className="card" style={{ borderLeft: '4px solid var(--accent-amber)', marginBottom: '1rem' }}>
-          {data.alerts.map((a) => (
-            <div key={a}>{a}</div>
-          ))}
-        </div>
-      )}
 
       <div className="kpi-grid">
         <div className="kpi">
@@ -54,11 +43,11 @@ export const DashboardView: React.FC<{ onNavigate: (path: string) => void }> = (
           <div className="kpi-val">{data.applications.length}</div>
         </div>
         <div className="kpi">
-          <div className="kpi-label">Offers &amp; Selections</div>
+          <div className="kpi-label">Offers Issued</div>
           <div className="kpi-val">{offers.length}</div>
         </div>
         <div className="kpi">
-          <div className="kpi-label">Cohort Size</div>
+          <div className="kpi-label">Registered Students</div>
           <div className="kpi-val">{data.cohort?.total_students ?? '—'}</div>
         </div>
       </div>
@@ -70,30 +59,36 @@ export const DashboardView: React.FC<{ onNavigate: (path: string) => void }> = (
             View all drives
           </button>
         </div>
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th>Drive</th>
-              <th>Company</th>
-              <th>Package</th>
-              <th>Seats</th>
-              <th>Min CGPA</th>
-              <th>State</th>
-            </tr>
-          </thead>
-          <tbody>
-            {openDrives.slice(0, 5).map((d) => (
-              <tr key={d.drive_id}>
-                <td className="mono">{d.drive_id}</td>
-                <td><b>{d.company}</b></td>
-                <td>{d.package}</td>
-                <td>{d.seats}</td>
-                <td>{d.criteria.min_cgpa}</td>
-                <td><span className="badge badge-open">{d.state}</span></td>
+        {openDrives.length === 0 ? (
+          <p className="muted">No open drives right now. Check back soon.</p>
+        ) : (
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Company</th>
+                <th>Role</th>
+                <th>Package</th>
+                <th>Seats</th>
+                <th>Min CGPA</th>
+                <th>Deadline</th>
+                <th>Status</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {openDrives.slice(0, 5).map((d) => (
+                <tr key={d.drive_id}>
+                  <td><b>{d.company}</b></td>
+                  <td>{d.title || 'Campus Role'}</td>
+                  <td>{d.package}</td>
+                  <td>{d.seats}</td>
+                  <td>{d.criteria.min_cgpa}</td>
+                  <td>{formatDate(d.deadline)}</td>
+                  <td><span className="badge badge-open">Open</span></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </div>
     </div>
   );

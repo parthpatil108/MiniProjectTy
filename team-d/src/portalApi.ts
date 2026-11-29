@@ -1,11 +1,11 @@
-// Team D (UI): Fetch wrapper for BFF endpoints that maps every backend error code to a user action.
+// Team D (UI): Browser HTTP helper that maps backend errors and statuses to plain-language messages.
 import type {
   Application,
-  ApplicationState,
   Drive,
   ErrorCode,
   RankingResult,
   StudentProfile,
+  UserAccount,
   UserRole,
 } from '../../shared/src/commonEnvelope';
 
@@ -15,36 +15,33 @@ export const PORTAL_ROLES = {
   PLACEMENT_ADMIN: 'Placement_Admin',
 } as const;
 
-export const PORTAL_ERROR_CODES = {
-  VALIDATION_ERROR: 'VALIDATION_ERROR',
-  UNAUTHORIZED: 'UNAUTHORIZED',
-  FORBIDDEN: 'FORBIDDEN',
-  NOT_FOUND: 'NOT_FOUND',
-  IDEMPOTENCY_CONFLICT: 'IDEMPOTENCY_CONFLICT',
-  RULE_CONFLICT: 'RULE_CONFLICT',
-  STATE_CONFLICT: 'STATE_CONFLICT',
-  VERSION_MISMATCH: 'VERSION_MISMATCH',
-  SLOT_UNAVAILABLE: 'SLOT_UNAVAILABLE',
-  LOCK_TIMEOUT: 'LOCK_TIMEOUT',
-  RATE_LIMITED: 'RATE_LIMITED',
-  UPSTREAM_UNAVAILABLE: 'UPSTREAM_UNAVAILABLE',
-  INTERNAL_ERROR: 'INTERNAL_ERROR',
-} as const;
+export const ALLOWED_BRANCHES = ['CSE', 'IT', 'ENTC', 'MECH', 'ELECTRICAL'] as const;
 
-export const PORTAL_TRANSITIONS: Record<ApplicationState, readonly ApplicationState[]> = {
-  APPLIED: ['SCREENING', 'WITHDRAWN'],
-  SCREENING: ['RULE_EVALUATED', 'WITHDRAWN', 'EXPIRED'],
-  RULE_EVALUATED: ['SHORTLISTED', 'NOT_ELIGIBLE', 'WAITLISTED', 'WITHDRAWN'],
-  SHORTLISTED: ['INTERVIEW_SCHEDULED', 'WAITLISTED', 'WITHDRAWN', 'COMPENSATION_REQUIRED'],
-  INTERVIEW_SCHEDULED: ['SELECTED', 'WAITLISTED', 'WITHDRAWN', 'COMPENSATION_REQUIRED'],
-  SELECTED: ['OFFER_ISSUED', 'COMPENSATION_REQUIRED'],
-  OFFER_ISSUED: [],
-  NOT_ELIGIBLE: [],
-  WAITLISTED: ['SHORTLISTED', 'EXPIRED', 'WITHDRAWN'],
-  WITHDRAWN: [],
-  EXPIRED: [],
-  COMPENSATION_REQUIRED: ['SHORTLISTED', 'INTERVIEW_SCHEDULED', 'SELECTED'],
+export const STATUS_LABELS: Record<string, string> = {
+  APPLIED: 'Submitted',
+  SCREENING: 'Under review',
+  RULE_EVALUATED: 'Evaluated',
+  SHORTLISTED: 'Shortlisted',
+  INTERVIEW_SCHEDULED: 'Interview scheduled',
+  SELECTED: 'Selected',
+  OFFER_ISSUED: 'Offer issued',
+  NOT_ELIGIBLE: 'Not eligible',
+  WAITLISTED: 'Waitlisted',
+  WITHDRAWN: 'Withdrawn',
+  EXPIRED: 'Expired',
+  COMPENSATION_REQUIRED: 'Processing',
 };
+
+export function friendlyStatus(state: string): string {
+  return STATUS_LABELS[state] || state;
+}
+
+export function formatDate(iso?: string): string {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+}
 
 export interface SessionUser {
   user_id: string;
@@ -65,36 +62,24 @@ export class PortalApiError extends Error {
   }
 }
 
-/** Map every doc 01 §1.2 error code to a distinct, testable UI action/message. */
+const FRIENDLY_ERRORS: Record<string, string> = {
+  UNAUTHORIZED: 'Your session has expired. Please sign in again.',
+  ACCOUNT_DISABLED: 'This account is disabled. Please contact the placement cell.',
+  FORBIDDEN: 'You do not have permission to perform this action.',
+  NOT_FOUND: 'The requested item could not be found.',
+  VERSION_MISMATCH: 'Someone else changed this record. Reload to see the latest version.',
+  SLOT_UNAVAILABLE: 'No seats are remaining for this drive.',
+  DRIVE_CLOSED: 'This drive is closed and no longer accepts applications.',
+  LOCK_TIMEOUT: 'This item is busy right now. Please try again in a moment.',
+  RATE_LIMITED: 'Too many requests. Please wait a moment before trying again.',
+  UPSTREAM_UNAVAILABLE: 'The service is temporarily unavailable. Please try again shortly.',
+};
+
 export function mapErrorCodeToAction(code: ErrorCode, fallbackMsg: string): string {
-  switch (code) {
-    case PORTAL_ERROR_CODES.VALIDATION_ERROR:
-      return `Check your input fields: ${fallbackMsg}`;
-    case PORTAL_ERROR_CODES.UNAUTHORIZED:
-      return 'Your session has expired. Please sign in again.';
-    case PORTAL_ERROR_CODES.FORBIDDEN:
-      return 'Your role does not have permission for this action.';
-    case PORTAL_ERROR_CODES.NOT_FOUND:
-      return 'The requested record could not be found.';
-    case PORTAL_ERROR_CODES.IDEMPOTENCY_CONFLICT:
-      return 'This submission key was already used with different details. Refresh and retry.';
-    case PORTAL_ERROR_CODES.RULE_CONFLICT:
-      return `Eligibility rules rejected this request: ${fallbackMsg}`;
-    case PORTAL_ERROR_CODES.STATE_CONFLICT:
-      return 'This action is not valid from the current application state.';
-    case PORTAL_ERROR_CODES.VERSION_MISMATCH:
-      return 'The record was updated by another user. Reload to get the latest version.';
-    case PORTAL_ERROR_CODES.SLOT_UNAVAILABLE:
-      return 'No remaining seats or interview slots are available for this drive.';
-    case PORTAL_ERROR_CODES.LOCK_TIMEOUT:
-      return 'Resource is busy due to concurrent updates. Please retry in a moment.';
-    case PORTAL_ERROR_CODES.RATE_LIMITED:
-      return 'Too many requests. Please wait briefly before retrying.';
-    case PORTAL_ERROR_CODES.UPSTREAM_UNAVAILABLE:
-      return 'A downstream placement service is temporarily unavailable.';
-    default:
-      return fallbackMsg || 'An unexpected system error occurred.';
+  if (code === 'VALIDATION_ERROR' || code === 'STATE_CONFLICT' || code === 'RULE_CONFLICT') {
+    return fallbackMsg || 'Please check your details and try again.';
   }
+  return FRIENDLY_ERRORS[code] || 'Something went wrong. Please try again.';
 }
 
 const TOKEN_KEY = 'placement_jwt';
@@ -123,11 +108,15 @@ export function clearSession(): void {
   localStorage.removeItem(USER_KEY);
 }
 
+let onExpiredHandler: (() => void) | null = null;
+export function setSessionExpiredHandler(fn: () => void): void {
+  onExpiredHandler = fn;
+}
+
 async function requestJson<T>(url: string, init: RequestInit = {}): Promise<T> {
   const token = getStoredToken();
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
-    'X-API-Version': 'v1',
     ...(init.headers as Record<string, string>),
   };
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -138,9 +127,12 @@ async function requestJson<T>(url: string, init: RequestInit = {}): Promise<T> {
     error?: { code: ErrorCode; message: string };
   };
   if (!res.ok || json.error) {
-    const code = json.error?.code || PORTAL_ERROR_CODES.INTERNAL_ERROR;
-    const msg = json.error?.message || `HTTP ${res.status}`;
-    if (code === PORTAL_ERROR_CODES.UNAUTHORIZED) clearSession();
+    const code = json.error?.code || 'INTERNAL_ERROR';
+    const msg = json.error?.message || 'Request failed';
+    if (code === 'UNAUTHORIZED' && url !== '/api/v1/ui/session') {
+      clearSession();
+      onExpiredHandler?.();
+    }
     throw new PortalApiError(code, msg, res.status, mapErrorCodeToAction(code, msg));
   }
   return json.data as T;
@@ -155,6 +147,22 @@ export const portalApi = {
     setSession(data.token, data.user);
     return data.user;
   },
+  register: async (payload: {
+    name: string;
+    email: string;
+    password: string;
+    branch: string;
+    cgpa: number;
+    backlogs: number;
+  }) => {
+    const data = await requestJson<{ token: string; user: SessionUser }>('/api/v1/ui/register', {
+      method: 'POST',
+      headers: { 'Idempotency-Key': crypto.randomUUID() },
+      body: JSON.stringify(payload),
+    });
+    setSession(data.token, data.user);
+    return data.user;
+  },
   logout: async () => {
     await requestJson('/api/v1/ui/session', { method: 'DELETE' }).catch(() => {});
     clearSession();
@@ -164,19 +172,41 @@ export const portalApi = {
       user: SessionUser;
       drives: Drive[];
       applications: Application[];
-      cohort: {
-        total_students: number;
-        by_branch: Record<string, { count: number; avgCgpa: number }>;
-        top_skills: Array<{ skill: string; count: number }>;
-      } | null;
-      eligibility_metrics: Record<string, unknown> | null;
+      cohort: { total_students: number } | null;
       freshness: string;
-      alerts: string[];
-      permissions: string[];
     }>('/api/v1/ui/dashboard'),
   getDrives: () => requestJson<{ drives: Drive[] }>('/api/v1/drives'),
+  createDrive: (payload: Record<string, unknown>) =>
+    requestJson<{ drive: Drive }>('/api/v1/drives', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateDrive: (id: string, payload: Record<string, unknown>) =>
+    requestJson<{ drive: Drive }>(`/api/v1/drives/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  closeDrive: (id: string, expectedVersion?: number) =>
+    requestJson<{ drive: Drive }>(`/api/v1/drives/${encodeURIComponent(id)}/close`, {
+      method: 'POST',
+      body: JSON.stringify({ expectedVersion }),
+    }),
+  reopenDrive: (id: string, expectedVersion?: number) =>
+    requestJson<{ drive: Drive }>(`/api/v1/drives/${encodeURIComponent(id)}/reopen`, {
+      method: 'POST',
+      body: JSON.stringify({ expectedVersion }),
+    }),
+  deleteDrive: (id: string) =>
+    requestJson<{ deleted: boolean }>(`/api/v1/drives/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    }),
   getStudents: () => requestJson<{ students: StudentProfile[] }>('/api/v1/students'),
-  getStudent: (id: string) => requestJson<{ student: StudentProfile }>(`/api/v1/students/${id}`),
+  getStudent: (id: string) => requestJson<{ student: StudentProfile & { _version?: number } }>(`/api/v1/students/${encodeURIComponent(id)}`),
+  updateStudent: (id: string, payload: Record<string, unknown>) =>
+    requestJson<{ student: StudentProfile & { _version?: number } }>(`/api/v1/students/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
   getApplications: () => requestJson<{ applications: Application[] }>('/api/v1/applications'),
   submitApplication: (payload: {
     student_id: string;
@@ -190,18 +220,22 @@ export const portalApi = {
       body: JSON.stringify(payload),
     }),
   withdrawApplication: (id: string) =>
-    requestJson(`/api/v1/applications/${id}/withdraw`, { method: 'POST' }),
+    requestJson(`/api/v1/applications/${encodeURIComponent(id)}/withdraw`, { method: 'POST' }),
   transitionApplication: (id: string, state: string, expectedVersion?: number) =>
-    requestJson(`/internal/v1/applications/${id}/transition`, {
+    requestJson(`/internal/v1/applications/${encodeURIComponent(id)}/transition`, {
       method: 'POST',
       body: JSON.stringify({ state, expectedVersion }),
     }),
-  computeRanking: (driveId: string, algorithm = 'WEIGHTED_SCORE') =>
+  computeRanking: (driveId: string) =>
     requestJson<RankingResult>('/api/v1/rankings/compute', {
       method: 'POST',
-      body: JSON.stringify({ drive_id: driveId, algorithm }),
+      body: JSON.stringify({ drive_id: driveId, algorithm: 'WEIGHTED_SCORE' }),
     }),
-  getAudit: () => requestJson<{ entries: Array<Record<string, unknown>> }>('/api/v1/audit'),
-  getPerformanceReport: () => requestJson<Record<string, unknown>>('/api/v1/reports/placement-performance'),
-  verifyRecovery: () => requestJson<Record<string, unknown>>('/internal/v1/recovery/verify', { method: 'POST' }),
+  getActivity: () => requestJson<{ entries: Array<Record<string, unknown>> }>('/api/v1/audit'),
+  getUsers: () => requestJson<{ users: UserAccount[] }>('/api/v1/users'),
+  setUserStatus: (id: string, status: 'ACTIVE' | 'DISABLED') =>
+    requestJson<{ user: UserAccount }>(`/api/v1/users/${encodeURIComponent(id)}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    }),
 };

@@ -1,4 +1,4 @@
-// Team D (UI): Shared page shell with top bar, role-based sidebar drawer, live status pill, and footer.
+// Team D (UI): Shared page shell with top bar, role-based sidebar drawer, and institutional footer.
 import React, { useEffect, useState } from 'react';
 import type { UserRole } from '../../../shared/src/commonEnvelope';
 import { PORTAL_ROLES, SessionUser } from '../portalApi';
@@ -17,27 +17,12 @@ function navForRole(role: UserRole): NavGroup[] {
   if (role === PORTAL_ROLES.PLACEMENT_ADMIN) {
     return [
       {
-        title: 'Administration',
+        title: 'Placement Cell',
         items: [
           { path: '/dashboard', label: 'Dashboard' },
           { path: '/drives', label: 'Drives' },
-          { path: '/students', label: 'Students' },
-          { path: '/applications', label: 'Applications' },
-        ],
-      },
-      {
-        title: 'Insights',
-        items: [
-          { path: '/rankings', label: 'Rankings' },
-          { path: '/analytics', label: 'Analytics' },
-        ],
-      },
-      {
-        title: 'Assurance',
-        items: [
-          { path: '/audit', label: 'Audit Logs' },
-          { path: '/system', label: 'System & Recovery' },
-          { path: '/notifications', label: 'Live Events' },
+          { path: '/audit', label: 'Activity' },
+          { path: '/users', label: 'Users' },
         ],
       },
     ];
@@ -48,17 +33,8 @@ function navForRole(role: UserRole): NavGroup[] {
         title: 'Placement Cell',
         items: [
           { path: '/dashboard', label: 'Dashboard' },
-          { path: '/applications', label: 'Review Applications' },
           { path: '/drives', label: 'Drives' },
-          { path: '/students', label: 'Students' },
-        ],
-      },
-      {
-        title: 'Ranking & Analytics',
-        items: [
-          { path: '/rankings', label: 'Rankings' },
-          { path: '/analytics', label: 'Analytics' },
-          { path: '/notifications', label: 'Live Events' },
+          { path: '/audit', label: 'Activity' },
         ],
       },
     ];
@@ -68,29 +44,27 @@ function navForRole(role: UserRole): NavGroup[] {
       title: 'My Placement',
       items: [
         { path: '/dashboard', label: 'Dashboard' },
-        { path: '/drives', label: 'Drives & Companies' },
-        { path: '/applications', label: 'My Applications' },
-      ],
-    },
-    {
-      title: 'Insights',
-      items: [
-        { path: '/rankings', label: 'Rankings' },
-        { path: '/students', label: 'My Profile' },
-        { path: '/notifications', label: 'Notifications' },
+        { path: '/drives', label: 'Drives' },
+        { path: '/applications', label: 'My applications' },
+        { path: '/students', label: 'Profile' },
       ],
     },
   ];
 }
 
+function roleDisplayLabel(role: UserRole): string {
+  if (role === PORTAL_ROLES.PLACEMENT_ADMIN) return 'Placement Admin';
+  if (role === PORTAL_ROLES.FACULTY_TPO) return 'Training & Placement Officer';
+  return 'Student';
+}
+
 export const Shell: React.FC<{
   user: SessionUser;
   route: string;
-  streamStatus: 'LIVE' | 'RECONNECTING' | 'OFFLINE';
   onNavigate: (path: string) => void;
   onLogout: () => void;
   children: React.ReactNode;
-}> = ({ user, route, streamStatus, onNavigate, onLogout, children }) => {
+}> = ({ user, route, onNavigate, onLogout, children }) => {
   const [navOpen, setNavOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -100,10 +74,6 @@ export const Shell: React.FC<{
   }, [navOpen]);
 
   const groups = navForRole(user.role);
-  const pillClass =
-    streamStatus === 'LIVE' ? 'live' : streamStatus === 'RECONNECTING' ? 'stale' : 'down';
-  const pillText =
-    streamStatus === 'LIVE' ? 'Live' : streamStatus === 'RECONNECTING' ? 'Reconnecting' : 'Offline';
 
   return (
     <div id="app" className={navOpen ? 'nav-open' : ''}>
@@ -128,21 +98,17 @@ export const Shell: React.FC<{
               }}
             >
               <div className="brand-logo-img">
-                <img src="/assets/logo.svg" alt="Placement Platform Logo" />
+                <img src="/assets/logo.svg" alt="Rajarambapu Institute of Technology" />
               </div>
               <div className="brand-titles">
-                <span className="brand-institution">Placement Platform</span>
-                <span className="brand-name">Campus Recruitment &amp; Eligibility</span>
-                <span className="brand-sub">Rule-Based Analytics &amp; System of Record</span>
+                <span className="brand-institution">Rajarambapu Institute of Technology</span>
+                <span className="brand-name">Training &amp; Placement Cell</span>
+                <span className="brand-sub">Autonomous Institute · NAAC &apos;A&apos; Grade</span>
               </div>
             </a>
           </div>
 
           <div className="topbar-right">
-            <span className={`live-pill ${pillClass}`} aria-live="polite">
-              <span className="dot" />
-              <span className="txt">{pillText}</span>
-            </span>
             <div className="user-menu">
               <button
                 className="user-chip"
@@ -152,7 +118,7 @@ export const Shell: React.FC<{
                 <span className="avatar">{user.name.charAt(0).toUpperCase()}</span>
                 <span className="who">
                   <b>{user.name}</b>
-                  <span>{user.role}</span>
+                  <span>{roleDisplayLabel(user.role)}</span>
                 </span>
               </button>
               {menuOpen && (
@@ -175,7 +141,7 @@ export const Shell: React.FC<{
       </header>
 
       <div id="app-body">
-        <aside id="sidebar-container" aria-label="Primary navigation drawer">
+        <aside id="sidebar-container" aria-label="Primary navigation">
           <nav aria-label="Primary navigation">
             {groups.map((g) => (
               <div className="side-section" key={g.title}>
@@ -200,22 +166,18 @@ export const Shell: React.FC<{
           <div className="side-footer">
             <div className="side-credit-card">
               <div className="side-credit-tag">
-                <span className="credit-star">★</span> PLACEMENT PLATFORM
+                <span className="credit-star">★</span> PLACEMENT PORTAL
               </div>
               <div className="side-credit-body">
-                <b>Campus Placement Cell</b>
+                <b>Training &amp; Placement Cell</b>
               </div>
-              <div className="side-credit-meta">Unified 4-Service Architecture</div>
+              <div className="side-credit-meta">Rajarambapu Institute of Technology</div>
             </div>
           </div>
         </aside>
 
         {navOpen && (
-          <div
-            id="nav-backdrop"
-            className="nav-backdrop"
-            onClick={() => setNavOpen(false)}
-          />
+          <div id="nav-backdrop" className="nav-backdrop" onClick={() => setNavOpen(false)} />
         )}
 
         <main id="main-content" tabIndex={-1}>
@@ -224,8 +186,7 @@ export const Shell: React.FC<{
 
         <footer id="footer">
           <div className="footer-slim">
-            <span>© 2026 Placement Platform · Campus Recruitment &amp; Eligibility</span>
-            <span>React 18 · TypeScript · Custom JSON-File DBMS</span>
+            <span>© 2026 Rajarambapu Institute of Technology · Training &amp; Placement Cell</span>
           </div>
         </footer>
       </div>

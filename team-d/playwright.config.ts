@@ -8,7 +8,7 @@ export default defineConfig({
   testMatch: ['**/portal.spec.ts'],
   timeout: 30000,
   use: {
-    baseURL: process.env.PORTAL_URL || 'http://localhost:3000',
+    baseURL: process.env.PORTAL_URL || 'http://localhost:5173',
     headless: true,
     ...(fs.existsSync(localChrome) ? { launchOptions: { executablePath: localChrome } } : {}),
   },

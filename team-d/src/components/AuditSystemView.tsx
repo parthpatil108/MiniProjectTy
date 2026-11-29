@@ -1,76 +1,83 @@
-// Team D (UI): Displays Team C audit logs and WAL recovery verification for Placement_Admin.
+// Team D (UI): Plain-language activity feed for Training & Placement Officers and Admins.
 import React, { useEffect, useState } from 'react';
-import { PortalApiError, portalApi } from '../portalApi';
+import { PortalApiError, formatDate, portalApi } from '../portalApi';
 
-export const AuditSystemView: React.FC<{ mode: 'audit' | 'system' }> = ({ mode }) => {
+function describeEntry(entry: Record<string, unknown>): { text: string; time: string } {
+  const action = String(entry.action || '');
+  const after = (entry.after || {}) as Record<string, unknown>;
+  const before = (entry.before || {}) as Record<string, unknown>;
+  const company = String(after.company || before.company || '');
+  const title = String(after.title || before.title || '');
+  const name = String(after.name || after.display_name || (after.user as Record<string, unknown> | undefined)?.display_name || '');
+  const ts = String(entry.timestamp || '');
+  const d = new Date(ts);
+  const timeStr = Number.isNaN(d.getTime())
+    ? ''
+    : `${formatDate(ts)}, ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+
+  if (action === 'DRIVE_CREATED') return { text: `Created drive for ${company}${title ? ` – ${title}` : ''}`, time: timeStr };
+  if (action === 'DRIVE_UPDATED') return { text: `Updated ${company || 'recruitment'} drive${title ? ` (${title})` : ''}`, time: timeStr };
+  if (action === 'DRIVE_DELETED') return { text: `Deleted ${company || 'recruitment'} drive`, time: timeStr };
+  if (action === 'STUDENT_REGISTERED') return { text: `${name || 'A student'} created an account`, time: timeStr };
+  if (action === 'STUDENT_UPDATED') return { text: `${name || 'A student'} updated their academic profile`, time: timeStr };
+  if (action === 'APPLICATION_CREATED') return { text: 'New student application submitted', time: timeStr };
+  if (action === 'OFFER_COMMITTED') return { text: 'Offer issued to selected candidate', time: timeStr };
+  if (action === 'USER_DISABLED') return { text: `Disabled account for ${name || 'a user'}`, time: timeStr };
+  if (action === 'USER_ENABLED') return { text: `Enabled account for ${name || 'a user'}`, time: timeStr };
+  if (action.startsWith('APPLICATION_STATE_')) {
+    return { text: `Application moved to ${action.replace('APPLICATION_STATE_', '').toLowerCase().replace(/_/g, ' ')}`, time: timeStr };
+  }
+  return { text: action.toLowerCase().replace(/_/g, ' '), time: timeStr };
+}
+
+export const AuditSystemView: React.FC = () => {
   const [entries, setEntries] = useState<Array<Record<string, unknown>>>([]);
-  const [recovery, setRecovery] = useState<Record<string, unknown> | null>(null);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    setError('');
-    if (mode === 'audit') {
-      portalApi
-        .getAudit()
-        .then((res) => setEntries(res.entries))
-        .catch((err) => setError(err instanceof PortalApiError ? err.actionHint : 'Failed to load audit log'));
-    } else {
-      portalApi
-        .verifyRecovery()
-        .then((res) => setRecovery(res))
-        .catch((err) => setError(err instanceof PortalApiError ? err.actionHint : 'Recovery check failed'));
-    }
-  }, [mode]);
+    setLoading(true);
+    portalApi
+      .getActivity()
+      .then((res) => setEntries(res.entries.filter((e) => !String(e.action || '').startsWith('SEED_'))))
+      .catch((err) => setError(err instanceof PortalApiError ? err.actionHint : 'Could not load activity.'))
+      .finally(() => setLoading(false));
+  }, []);
 
   if (error) return <div className="card form-error">{error}</div>;
-
-  if (mode === 'system') {
-    return (
-      <div>
-        <div className="page-header" style={{ marginBottom: '1.25rem' }}>
-          <h1>System &amp; WAL Recovery</h1>
-          <p className="sub">Team C Custom DBMS checkpoint, WAL backlog, and table integrity status.</p>
-        </div>
-        <div className="card">
-          {!recovery ? (
-            'Verifying recovery state…'
-          ) : (
-            <pre className="mono small">{JSON.stringify(recovery, null, 2)}</pre>
-          )}
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div>
       <div className="page-header" style={{ marginBottom: '1.25rem' }}>
-        <h1>Audit Logs</h1>
-        <p className="sub">Append-only transactional audit trail (Placement_Admin view).</p>
+        <h1>Recent Activity</h1>
+        <p className="sub">Summary of recent placement cell and student actions.</p>
       </div>
       <div className="card">
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th>Timestamp</th>
-              <th>Action</th>
-              <th>Entity</th>
-              <th>Actor</th>
-              <th>Correlation ID</th>
-            </tr>
-          </thead>
-          <tbody>
-            {entries.slice(0, 30).map((e, idx) => (
-              <tr key={idx}>
-                <td className="mono small">{String(e.timestamp || '')}</td>
-                <td><span className="badge badge-info">{String(e.action || '')}</span></td>
-                <td className="mono small">{String(e.entity_table)}:{String(e.entity_id)}</td>
-                <td className="mono small">{String(e.actor || '')}</td>
-                <td className="mono small">{String(e.correlation_id || '')}</td>
+        {loading ? (
+          <p className="muted">Loading activity…</p>
+        ) : entries.length === 0 ? (
+          <p className="muted">No recent activity yet.</p>
+        ) : (
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Event</th>
+                <th>When</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {entries.slice(0, 40).map((e, idx) => {
+                const item = describeEntry(e);
+                return (
+                  <tr key={idx}>
+                    <td>{item.text}</td>
+                    <td className="small muted">{item.time}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
       </div>
     </div>
   );
