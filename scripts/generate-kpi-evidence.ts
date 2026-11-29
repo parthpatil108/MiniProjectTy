@@ -53,7 +53,7 @@ async function main() {
           'applications',
           {
             application_id: `KPI-APP-${i}`,
-            student_id: 'STU001',
+            student_id: '2403036',
             drive_id: 'DRV001',
             resume_version: 'v1',
             consent: true,

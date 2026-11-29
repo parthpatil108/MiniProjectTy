@@ -2,7 +2,7 @@
 
 ## 1. What this project is
 
-Placement Platform is a campus placement portal and backend system built as a Third-Year B.Tech mini-project. It lets students browse recruitment drives, check their eligibility, submit applications, and track live status updates. Faculty TPOs and Placement Admins can rank candidates, manage drives, issue offers, and inspect audit logs. Under the hood, four small TypeScript services work together over HTTP, backed by a custom JSON-file database engine.
+Placement Platform is a campus placement portal and backend system built as a Third-Year B.Tech mini-project. It lets students register accounts, browse recruitment drives, update their academic profile, check their eligibility, submit applications, and track application status. Faculty TPOs and Placement Admins can create/edit/close/delete drives, rank applicants, issue offers, manage user accounts, and inspect activity logs. Under the hood, four small TypeScript services work together over HTTP, backed by a custom JSON-file database engine.
 
 ## 2. The four parts
 
@@ -23,10 +23,10 @@ npm run dev
 
 Open `http://localhost:5173/` in your browser.
 
-Demo logins:
-- **Student**: `aditya.joshi@campus.edu` / `student-demo-pass` (also `sneha.nair@campus.edu` / `student-demo-pass`)
-- **Faculty TPO**: `tpo@campus.edu` / `tpo-demo-pass`
-- **Placement Admin**: `admin@campus.edu` / `admin-demo-pass`
+Demo logins (or create a new student account at `#/register` with a `<7-digit-id>@ritindia.edu` email):
+- **Student**: `2403036@ritindia.edu` / `Student@123` (also `2403033@ritindia.edu` / `Student@123`)
+- **Faculty TPO**: `tpo@ritindia.edu` / `Tpo@12345`
+- **Placement Admin**: `admin@ritindia.edu` / `Admin@12345`
 
 ## 4. How a request flows
 
@@ -62,7 +62,7 @@ Demo logins:
 ## 7. Test status
 
 - `npx tsc --noEmit`: Passed with 0 type errors.
-- `npm test`: Passed — 15 suites, 22 tests (Team A: 3, Team B: 2, Team C: 14, Team D BFF: 2, E2E integration: 1).
-- `npm run e2e`: Passed — Playwright browser flow test (1/1).
-- `npm run seed`: Seeded 22 students, 6 drives, and 0 applications.
+- `npm test`: Passed — 16 suites, 26 tests (Team A: 3, Team B: 2, Team C: 18, Team D BFF: 2, E2E integration: 1).
+- `npm run e2e`: Passed — Playwright browser tests (2/2).
+- `npm run seed`: Seeded 24 user accounts, 22 students, 6 drives, and 0 applications.
 - `npm run evidence`: Generated `evidence/team-c-kpis.json` and `evidence/team-c-kpis.csv`.

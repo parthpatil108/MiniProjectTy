@@ -31,7 +31,8 @@ The Project Doc already fully specifies each team's mission, feature contracts, 
 
 **Authentication — [SPEC, simplified for course scope]:** Build a simplified session scheme rather than a real institutional SSO integration:
 
-- Team D issues its own signed JWT after a demo login step (e.g., a seeded user list with `role: Student | Faculty_TPO | Placement_Admin`), per `POST /api/v1/ui/session`.
+- Team D verifies login credentials against Team C (`POST /internal/v1/users/verify`) and supports student self-registration (`POST /api/v1/ui/register` -> Team C `POST /api/v1/users/register`), then issues its own signed JWT (`role: Student | Faculty_TPO | Placement_Admin`) per `POST /api/v1/ui/session`.
+- Team D also proxies drive management (`PATCH/POST close/POST reopen/DELETE /api/v1/drives/:id`), student self-profile updates (`PATCH /api/v1/students/:id`), and Admin user status management (`GET/PATCH /api/v1/users`), while keeping the React UI non-technical and free of internal IDs/architecture jargon.
 - That JWT is what Team D forwards as `Authorization: Bearer ...` to Team A/B/C. Each of those services validates the JWT's signature and role claim locally (shared signing secret via environment config — **[NEEDS CLARIFICATION]**: whether the secret is shared via a config file in the repo, an `.env.example`, or a documented manual step, needs a lead decision before M3 of any team's build).
 - This satisfies the Project Doc's "Authenticated institutional session, role-based authorization" security baseline (§2) without requiring a real campus IdP.
 

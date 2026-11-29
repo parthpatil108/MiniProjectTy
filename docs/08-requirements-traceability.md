@@ -36,8 +36,10 @@ A checklist mapping every major requirement category from the Project Doc (and f
 | :----------------------------- | :--------------- | :---------------------------------------------------- | :------------------------------------------------- | :--------------------- |
 | Team A feature contracts A1–A4 | Project Doc §4.1 | `team-a/src/queue/`, `rules/`, `locks/`, `telemetry/` | 3 Jest tests in `team-a/test/teamA.test.ts` (PASS) | Implemented & Verified |
 | Team B feature contracts B1–B4 | Project Doc §4.2 | `team-b/src/graph/`, `ranking/`, `services/`          | 2 Jest tests in `team-b/test/teamB.test.ts` (PASS) | Implemented & Verified |
-| Team C feature contracts C1–C4 | Project Doc §4.3 | `team-c/src/services/`, `txn/`, `storage/`, `api/`    | 14 Jest tests across 11 suites in `team-c/test/` (PASS) | Implemented & Verified |
-| Team D feature contracts D1–D4 | Project Doc §4.4 | `team-d/server.ts`, `src/components/`, `portalApi.ts` | 2 Jest BFF tests (`bff.test.ts`) + Playwright (`portal.spec.ts`) | Implemented & Verified |
+| Team C feature contracts C1–C4 | Project Doc §4.3 | `team-c/src/services/`, `txn/`, `storage/`, `api/`    | 18 Jest tests across 12 suites in `team-c/test/` (PASS) | Implemented & Verified |
+| Team D feature contracts D1–D4 | Project Doc §4.4 | `team-d/server.ts`, `src/components/`, `portalApi.ts` | 2 Jest BFF tests (`bff.test.ts`) + 2 Playwright tests (`portal.spec.ts`) | Implemented & Verified |
+| Account creation & scrypt auth | Features spec §3 | `team-c/src/services/userService.ts`, `team-d/src/components/Register.tsx` | `usersAndDrives.test.ts`, `bff.test.ts`, `portal.spec.ts` | Implemented & Verified |
+| Drive & user management UI     | Features spec §4–7 | `team-c/src/api/drives.routes.ts`, `DrivesView.tsx`, `Users.tsx`, `StudentsView.tsx` | `usersAndDrives.test.ts`, `portal.spec.ts` | Implemented & Verified |
 
 ## 8.4 Process requirements
 

@@ -61,7 +61,7 @@ describe('Full-Stack E2E Integration (Teams A, B, C, D)', () => {
     const loginRes = await fetch(`${urlD}/api/v1/ui/session`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Correlation-ID': cid },
-      body: JSON.stringify({ email: 'aditya.joshi@campus.edu', password: 'student-demo-pass' }),
+      body: JSON.stringify({ email: '2403036@ritindia.edu', password: 'Student@123' }),
     });
     expect(loginRes.status).toBe(200);
     expect(loginRes.headers.get('x-correlation-id')).toBe(cid);
@@ -69,7 +69,7 @@ describe('Full-Stack E2E Integration (Teams A, B, C, D)', () => {
     const token = loginJson.data.token;
 
     const idemKey = `e2e-idem-${uuidv4()}`;
-    const appPayload = { student_id: 'STU001', drive_id: 'DRV001', resume_version: 'v1', consent: true };
+    const appPayload = { student_id: '2403036', drive_id: 'DRV001', resume_version: 'v1', consent: true };
 
     const responses = await Promise.all(
       Array.from({ length: 4 }, () =>
@@ -96,7 +96,7 @@ describe('Full-Stack E2E Integration (Teams A, B, C, D)', () => {
     const adminLogin = await fetch(`${urlD}/api/v1/ui/session`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: 'admin@campus.edu', password: 'admin-demo-pass' }),
+      body: JSON.stringify({ email: 'admin@ritindia.edu', password: 'Admin@12345' }),
     }).then((r) => r.json() as Promise<{ data: { token: string } }>);
 
     const auditRes = await fetch(`${urlC}/api/v1/audit?correlation_id=${cid}`, {

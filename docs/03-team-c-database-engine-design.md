@@ -84,6 +84,9 @@ Responsibilities:
 | `applications` | `idempotency_key` | Hash |
 | `students` | `student_id` | Hash |
 | `drives` | `drive_id` | Hash |
+| `users` | `email` | Hash |
+| `users` | `user_id` | Hash |
+| `users` | `student_id` | Hash |
 
 > Note: using a plain JavaScript `Map` for this index does **not** satisfy the "genuinely implement hashing" requirement — `Map`'s hashing is V8's, not yours. Build the bucket array and hash function explicitly. It is fine to use a plain array/object only as the underlying bucket storage.
 

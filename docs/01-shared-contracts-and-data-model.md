@@ -26,10 +26,12 @@ The Project Doc shows one example (`RULE_CONFLICT`). Teams need a shared, closed
 | `VALIDATION_ERROR`     | 400         | Request failed schema/field validation          | Any             |
 | `UNAUTHORIZED`         | 401         | Missing/invalid credential                      | Any             |
 | `FORBIDDEN`            | 403         | Authenticated but not permitted for this action | Any             |
+| `ACCOUNT_DISABLED`     | 403         | User account has been disabled by an admin      | Team C / Team D |
 | `NOT_FOUND`            | 404         | Referenced entity does not exist                | Any             |
 | `IDEMPOTENCY_CONFLICT` | 409         | Same key reused with a different request body   | Team C          |
 | `RULE_CONFLICT`        | 409         | Eligibility rule chain rejected the request     | Team A          |
 | `STATE_CONFLICT`       | 409         | Requested transition invalid from current state | Team C          |
+| `DRIVE_CLOSED`         | 409         | Drive is closed and cannot accept applications  | Team C          |
 | `VERSION_MISMATCH`     | 409         | `graph_version` / application `version` stale   | Team B / Team C |
 | `SLOT_UNAVAILABLE`     | 409         | Interview slot/seat exhausted                   | Team A / Team C |
 | `LOCK_TIMEOUT`         | 423         | Could not acquire a required lock in time       | Team A / Team C |

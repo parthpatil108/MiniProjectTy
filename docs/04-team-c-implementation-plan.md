@@ -31,9 +31,15 @@ Response: `{ student_id, version, created_at }`.
 
 Returns `Drive` objects per doc 01 §1.3, filtered/paginated via the query processor (doc 03 §3.9).
 
-### `PATCH /internal/v1/drives/{driveId}` (C1)
+### `PATCH /internal/v1/drives/{driveId}` & `PATCH/POST/DELETE /api/v1/drives/{driveId}` (C1)
 
-Request: partial `Drive` fields + `expectedVersion`. On version mismatch, returns `VERSION_MISMATCH`.
+Request: partial `Drive` fields + `expectedVersion` (or close/reopen/delete actions for `Faculty_TPO` and `Placement_Admin`). On version mismatch, returns `VERSION_MISMATCH`. Updating criteria increments `criteria_version`.
+
+### `POST /api/v1/users/register`, `POST /internal/v1/users/verify`, `GET /api/v1/users`, `PATCH /api/v1/users/{id}/status`
+
+- `register` atomically creates both the `users` record (`crypto.scrypt` salted hash, role locked to `Student`, 7-digit `student_id` + `<id>@ritindia.edu`) and `students` profile in a single transaction with `Idempotency-Key`.
+- `verify` validates credentials with constant-time comparison and rejects `DISABLED` accounts with `ACCOUNT_DISABLED`.
+- `GET /api/v1/users` and `PATCH /api/v1/users/{id}/status` are `Placement_Admin`-only.
 
 ### `POST /api/v1/applications` (C2)
 
