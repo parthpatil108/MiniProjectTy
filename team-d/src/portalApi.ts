@@ -2,12 +2,19 @@
 import type {
   Application,
   Drive,
+  EligibilityDecision,
   ErrorCode,
   RankingResult,
   StudentProfile,
   UserAccount,
   UserRole,
 } from '../../shared/src/commonEnvelope';
+import type { CanonicalSkill } from '../../shared/src/skillCatalog';
+
+export function refCode(raw?: string | null): string {
+  if (!raw) return '—';
+  return String(raw).replace(/[^a-zA-Z0-9]/g, '').slice(0, 8).toUpperCase() || '—';
+}
 
 export const PORTAL_ROLES = {
   STUDENT: 'Student',
@@ -72,7 +79,7 @@ const FRIENDLY_ERRORS: Record<string, string> = {
   DRIVE_CLOSED: 'This drive is closed and no longer accepts applications.',
   LOCK_TIMEOUT: 'This item is busy right now. Please try again in a moment.',
   RATE_LIMITED: 'Too many requests. Please wait a moment before trying again.',
-  UPSTREAM_UNAVAILABLE: 'The service is temporarily unavailable. Please try again shortly.',
+  UPSTREAM_UNAVAILABLE: "We can't reach the server right now. Please try again in a moment.",
 };
 
 export function mapErrorCodeToAction(code: ErrorCode, fallbackMsg: string): string {
@@ -121,14 +128,44 @@ async function requestJson<T>(url: string, init: RequestInit = {}): Promise<T> {
   };
   if (token) headers.Authorization = `Bearer ${token}`;
 
-  const res = await fetch(url, { ...init, headers });
-  const json = (await res.json()) as {
-    data?: T;
-    error?: { code: ErrorCode; message: string };
-  };
+  let res: Response;
+  try {
+    res = await fetch(url, { ...init, headers });
+  } catch {
+    throw new PortalApiError(
+      'UPSTREAM_UNAVAILABLE',
+      'Network error',
+      502,
+      "We can't reach the server right now. Please try again in a moment.",
+    );
+  }
+  let json: { data?: T; error?: { code: ErrorCode; message: string } } = {};
+  try {
+    json = (await res.json()) as {
+      data?: T;
+      error?: { code: ErrorCode; message: string };
+    };
+  } catch {
+    if (!res.ok) {
+      throw new PortalApiError(
+        'UPSTREAM_UNAVAILABLE',
+        'Invalid server response',
+        res.status,
+        "We can't reach the server right now. Please try again in a moment.",
+      );
+    }
+  }
   if (!res.ok || json.error) {
     const code = json.error?.code || 'INTERNAL_ERROR';
     const msg = json.error?.message || 'Request failed';
+    if (url === '/api/v1/ui/session' && code === 'UNAUTHORIZED') {
+      throw new PortalApiError(
+        code,
+        msg,
+        res.status,
+        'Incorrect email or password. Please check your details and try again.',
+      );
+    }
     if (code === 'UNAUTHORIZED' && url !== '/api/v1/ui/session') {
       clearSession();
       onExpiredHandler?.();
@@ -154,6 +191,8 @@ export const portalApi = {
     branch: string;
     cgpa: number;
     backlogs: number;
+    attendance_percent?: number;
+    skills?: string[];
   }) => {
     const data = await requestJson<{ token: string; user: SessionUser }>('/api/v1/ui/register', {
       method: 'POST',
@@ -207,18 +246,36 @@ export const portalApi = {
       method: 'PATCH',
       body: JSON.stringify(payload),
     }),
+  getSkills: async () => {
+    const data = await requestJson<{ skills: CanonicalSkill[] }>('/api/v1/skills');
+    return data.skills;
+  },
   getApplications: () => requestJson<{ applications: Application[] }>('/api/v1/applications'),
-  submitApplication: (payload: {
-    student_id: string;
-    drive_id: string;
-    resume_version: string;
-    consent: boolean;
-  }) =>
-    requestJson<{ application_id: string; state: string }>('/api/v1/applications', {
-      method: 'POST',
-      headers: { 'Idempotency-Key': crypto.randomUUID() },
-      body: JSON.stringify(payload),
-    }),
+  getApplicationDetail: (id: string) =>
+    requestJson<{
+      application: Application & { _version?: number; ranking_status?: string };
+      decision: EligibilityDecision | null;
+      ranking: RankingResult | null;
+      freshness: string;
+      permissions: string[];
+    }>(`/api/v1/ui/applications/${encodeURIComponent(id)}`),
+  submitApplication: (
+    payload: {
+      student_id: string;
+      drive_id: string;
+      resume_version: string;
+      consent: boolean;
+    },
+    idempotencyKey?: string,
+  ) =>
+    requestJson<{ application?: Application; application_id?: string; state?: string; queue_position?: number }>(
+      '/api/v1/applications',
+      {
+        method: 'POST',
+        headers: { 'Idempotency-Key': idempotencyKey || crypto.randomUUID() },
+        body: JSON.stringify(payload),
+      },
+    ),
   withdrawApplication: (id: string) =>
     requestJson(`/api/v1/applications/${encodeURIComponent(id)}/withdraw`, { method: 'POST' }),
   transitionApplication: (id: string, state: string, expectedVersion?: number) =>
@@ -226,12 +283,87 @@ export const portalApi = {
       method: 'POST',
       body: JSON.stringify({ state, expectedVersion }),
     }),
-  computeRanking: (driveId: string) =>
-    requestJson<RankingResult>('/api/v1/rankings/compute', {
+  commitOffer: (payload: { application_id: string; expectedVersion?: number; lease_id?: string }) =>
+    requestJson('/internal/v1/offers/commit', {
       method: 'POST',
-      body: JSON.stringify({ drive_id: driveId, algorithm: 'WEIGHTED_SCORE' }),
+      body: JSON.stringify(payload),
     }),
+  compensateOffer: (payload: { application_id: string; lease_id?: string; reason?: string }) =>
+    requestJson('/internal/v1/offers/compensate', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  previewRanking: (payload: Record<string, unknown>) =>
+    requestJson<RankingResult & { components_by_student?: Record<string, unknown> }>(
+      '/api/v1/ui/rankings/preview',
+      { method: 'POST', body: JSON.stringify(payload) },
+    ),
+  computeRanking: (driveId: string, opts: Record<string, unknown> = {}) =>
+    requestJson<RankingResult & { components_by_student?: Record<string, unknown> }>(
+      '/api/v1/rankings/compute',
+      {
+        method: 'POST',
+        body: JSON.stringify({ drive_id: driveId, algorithm: 'WEIGHTED_SCORE', ...opts }),
+      },
+    ),
+  getDriveQueue: (driveId: string) =>
+    requestJson<{ drive_id: string; policy: string; queue_depth: number; items: Array<Record<string, unknown>> }>(
+      `/api/v1/drives/${encodeURIComponent(driveId)}/queue`,
+    ),
+  getReports: () => requestJson<Record<string, unknown>>('/api/v1/ui/reports/placement-performance'),
+  getLocks: () =>
+    requestJson<{ active_leases: Array<Record<string, unknown>>; detected_deadlocks: Array<Record<string, unknown>> }>(
+      '/api/v1/locks',
+    ),
+  releaseLock: (leaseId: string) =>
+    requestJson(`/internal/v1/locks/${encodeURIComponent(leaseId)}`, { method: 'DELETE' }),
+  getEligibilityMetrics: () => requestJson<Record<string, unknown>>('/api/v1/eligibility/metrics'),
+  switchQueuePolicy: (policy: string) =>
+    requestJson<Record<string, unknown>>('/internal/v1/queue/policy', {
+      method: 'POST',
+      body: JSON.stringify({ policy }),
+    }),
+  evaluateRules: (driveId?: string) =>
+    requestJson<Record<string, unknown>>('/internal/v1/rules/evaluate', {
+      method: 'POST',
+      body: JSON.stringify({ drive_id: driveId, compare_all: true }),
+    }),
+  analyseDeadlocks: () =>
+    requestJson<Record<string, unknown>>('/internal/v1/deadlocks/analyse', {
+      method: 'POST',
+      body: JSON.stringify({}),
+    }),
+  getProfiles: () => requestJson<Record<string, unknown>>('/api/v1/profiles'),
+  getRankingMetrics: () => requestJson<Record<string, unknown>>('/api/v1/metrics/ranking'),
+  lookupShortlist: (key: string, driveId?: string) =>
+    requestJson<Record<string, unknown>>(
+      `/internal/v1/shortlist-index/${encodeURIComponent(key)}${driveId ? `?drive_id=${encodeURIComponent(driveId)}` : ''}`,
+    ),
+  invalidateShortlistCache: () =>
+    requestJson<Record<string, unknown>>('/internal/v1/shortlist-cache/invalidate', { method: 'POST' }),
+  analyseCohort: (payload: Record<string, unknown>) =>
+    requestJson<Record<string, unknown>>('/api/v1/analytics/analyse', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  runIndexBenchmark: () =>
+    requestJson<Record<string, unknown>>('/internal/v1/benchmarks/index-compare', { method: 'POST' }),
+  verifyRecovery: () =>
+    requestJson<Record<string, unknown>>('/internal/v1/recovery/verify', { method: 'POST' }),
   getActivity: () => requestJson<{ entries: Array<Record<string, unknown>> }>('/api/v1/audit'),
+  getNotifications: () =>
+    requestJson<{
+      notifications: Array<{
+        id: string;
+        application_id: string;
+        drive_id: string;
+        company: string;
+        role: string;
+        state: string;
+        lease_id: string | null;
+        timestamp: string;
+      }>;
+    }>('/api/v1/ui/notifications'),
   getUsers: () => requestJson<{ users: UserAccount[] }>('/api/v1/users'),
   setUserStatus: (id: string, status: 'ACTIVE' | 'DISABLED') =>
     requestJson<{ user: UserAccount }>(`/api/v1/users/${encodeURIComponent(id)}/status`, {

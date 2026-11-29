@@ -1867,3 +1867,132 @@ textarea.form-control {
   }
 }
 
+
+/* Appended helpers for password eye toggle, unified auth card, header wrapping, skill chips, and accessibility preferences */
+.auth-card-unified {
+  width: 100%;
+  max-width: 480px;
+}
+.auth-card-unified .form-group {
+  margin-bottom: 0.9rem;
+  width: 100%;
+}
+.auth-card-unified .form-label,
+.auth-card-unified .form-control,
+.auth-card-unified .btn {
+  width: 100%;
+  box-sizing: border-box;
+}
+.auth-alert {
+  padding: 0.65rem 0.85rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--accent-rose);
+  background: var(--bg-tertiary);
+  color: var(--accent-rose);
+  font-size: 0.85rem;
+  font-weight: 500;
+  margin-bottom: 0.9rem;
+}
+.pw-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+.pw-wrap .form-control {
+  padding-right: 2.6rem;
+  width: 100%;
+}
+.pw-toggle {
+  position: absolute;
+  right: 0.45rem;
+  top: 50%;
+  transform: translateY(-50%);
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.25rem;
+  border-radius: var(--radius-sm);
+  width: auto !important;
+}
+.pw-toggle:hover {
+  color: var(--text-primary);
+}
+.pw-toggle:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+.topbar .brand-name {
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+}
+.skill-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.skill-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.28rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+.skill-chip.selected {
+  background: var(--rit-navy);
+  color: var(--bg-secondary);
+  border-color: var(--rit-navy);
+}
+.skill-bar {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--border-color);
+  overflow: hidden;
+}
+.skill-bar-fill {
+  height: 100%;
+  background: var(--accent-emerald);
+}
+.progress-track {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+}
+.progress-step {
+  padding: 0.35rem 0.7rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  background: var(--bg-tertiary);
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.progress-step.done {
+  border-color: var(--accent-emerald);
+  color: var(--text-primary);
+  background: var(--bg-secondary);
+}
+.progress-step.active {
+  border-color: var(--rit-navy);
+  color: var(--rit-navy);
+  background: var(--rit-blue-light);
+}
+body.reduce-motion *,
+body.reduce-motion *::before,
+body.reduce-motion *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}

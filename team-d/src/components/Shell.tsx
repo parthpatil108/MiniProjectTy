@@ -1,7 +1,8 @@
-// Team D (UI): Shared page shell with top bar, role-based sidebar drawer, and institutional footer.
+// Team D (UI): Shared page shell with role-based navigation, live connection status, notification bell, and settings.
 import React, { useEffect, useState } from 'react';
 import type { UserRole } from '../../../shared/src/commonEnvelope';
 import { PORTAL_ROLES, SessionUser } from '../portalApi';
+import { BellIcon } from './Icons';
 
 interface NavItem {
   path: string;
@@ -13,16 +14,17 @@ interface NavGroup {
   items: NavItem[];
 }
 
-function navForRole(role: UserRole): NavGroup[] {
-  if (role === PORTAL_ROLES.PLACEMENT_ADMIN) {
+function getNavForRole(role: UserRole): NavGroup[] {
+  if (role === PORTAL_ROLES.STUDENT) {
     return [
       {
-        title: 'Placement Cell',
+        title: 'My Placement',
         items: [
           { path: '/dashboard', label: 'Dashboard' },
           { path: '/drives', label: 'Drives' },
-          { path: '/audit', label: 'Activity' },
-          { path: '/users', label: 'Users' },
+          { path: '/applications', label: 'My Applications' },
+          { path: '/notifications', label: 'Notifications' },
+          { path: '/profile', label: 'Profile' },
         ],
       },
     ];
@@ -34,6 +36,9 @@ function navForRole(role: UserRole): NavGroup[] {
         items: [
           { path: '/dashboard', label: 'Dashboard' },
           { path: '/drives', label: 'Drives' },
+          { path: '/rankings', label: 'Applicants & Rankings' },
+          { path: '/schedule', label: 'Interview Schedule' },
+          { path: '/reports', label: 'Reports' },
           { path: '/audit', label: 'Activity' },
         ],
       },
@@ -41,42 +46,84 @@ function navForRole(role: UserRole): NavGroup[] {
   }
   return [
     {
-      title: 'My Placement',
+      title: 'Placement Operations',
       items: [
         { path: '/dashboard', label: 'Dashboard' },
         { path: '/drives', label: 'Drives' },
-        { path: '/applications', label: 'My applications' },
-        { path: '/students', label: 'Profile' },
+        { path: '/rankings', label: 'Applicants & Rankings' },
+        { path: '/schedule', label: 'Interview Schedule' },
+        { path: '/reports', label: 'Reports' },
+        { path: '/audit', label: 'Activity' },
+      ],
+    },
+    {
+      title: 'Administration',
+      items: [
+        { path: '/insights', label: 'Engine Insights' },
+        { path: '/users', label: 'Users' },
       ],
     },
   ];
 }
 
-function roleDisplayLabel(role: UserRole): string {
+export function roleDisplayLabel(role: UserRole): string {
+  if (role === PORTAL_ROLES.FACULTY_TPO) return 'Faculty / TPO';
   if (role === PORTAL_ROLES.PLACEMENT_ADMIN) return 'Placement Admin';
-  if (role === PORTAL_ROLES.FACULTY_TPO) return 'Training & Placement Officer';
   return 'Student';
 }
 
 export const Shell: React.FC<{
   user: SessionUser;
   route: string;
+  unreadCount?: number;
+  liveStatus?: 'live' | 'reconnecting' | 'offline';
+  lastUpdated?: string;
+  notice?: string;
+  onDismissNotice?: () => void;
   onNavigate: (path: string) => void;
   onLogout: () => void;
   children: React.ReactNode;
-}> = ({ user, route, onNavigate, onLogout, children }) => {
+}> = ({
+  user,
+  route,
+  unreadCount = 0,
+  liveStatus = 'live',
+  lastUpdated,
+  notice,
+  onDismissNotice,
+  onNavigate,
+  onLogout,
+  children,
+}) => {
   const [navOpen, setNavOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const groups = getNavForRole(user.role);
 
   useEffect(() => {
     document.body.classList.toggle('nav-open', navOpen);
     return () => document.body.classList.remove('nav-open');
   }, [navOpen]);
 
-  const groups = navForRole(user.role);
+  const liveText =
+    liveStatus === 'live'
+      ? 'Live'
+      : liveStatus === 'reconnecting'
+        ? 'Reconnecting…'
+        : 'Not live – data may be out of date';
+
+  const liveColor =
+    liveStatus === 'live'
+      ? 'var(--accent-emerald)'
+      : liveStatus === 'reconnecting'
+        ? 'var(--accent-amber)'
+        : 'var(--accent-rose)';
 
   return (
-    <div id="app" className={navOpen ? 'nav-open' : ''}>
+    <div id="app-shell">
+      <a className="skip-link" href="#main-content">
+        Skip to content
+      </a>
+
       <header id="header-container" role="banner">
         <div className="topbar">
           <div className="topbar-left">
@@ -92,27 +139,70 @@ export const Shell: React.FC<{
               href="#/dashboard"
               className="header-brand"
               style={{ textDecoration: 'none' }}
+              title="Rule-Based Placement Eligibility and Performance Analytics"
               onClick={(e) => {
                 e.preventDefault();
                 onNavigate('/dashboard');
               }}
             >
               <div className="brand-logo-img">
-                <img src="/assets/logo.svg" alt="Rajarambapu Institute of Technology" />
+                <img
+                  src="/assets/logo.svg"
+                  alt="Rule-Based Placement Eligibility and Performance Analytics"
+                  title="Rule-Based Placement Eligibility and Performance Analytics"
+                />
               </div>
               <div className="brand-titles">
                 <span className="brand-institution">Rajarambapu Institute of Technology</span>
-                <span className="brand-name">Training &amp; Placement Cell</span>
-                <span className="brand-sub">Autonomous Institute · NAAC &apos;A&apos; Grade</span>
+                <span className="brand-name" title="Rule-Based Placement Eligibility and Performance Analytics">
+                  Rule-Based Placement Eligibility and Performance Analytics
+                </span>
+                <span className="brand-sub">Training &amp; Placement Cell · Autonomous Institute</span>
               </div>
             </a>
           </div>
 
           <div className="topbar-right">
+            <div
+              className="live-pill"
+              aria-live="polite"
+              title={lastUpdated ? `Last updated ${lastUpdated}` : liveText}
+            >
+              <span
+                className="dot"
+                style={{ backgroundColor: liveColor, width: 8, height: 8, borderRadius: '50%', display: 'inline-block' }}
+              />
+              <span className="txt">
+                {liveText}
+                {lastUpdated ? ` · ${lastUpdated}` : ''}
+              </span>
+            </div>
+
+            {user.role === PORTAL_ROLES.STUDENT && (
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ''}`}
+                onClick={() => onNavigate('/notifications')}
+                style={{ position: 'relative' }}
+              >
+                <BellIcon size={18} />
+                {unreadCount > 0 && (
+                  <span
+                    className="badge badge-info"
+                    style={{ marginLeft: '0.25rem', fontSize: '0.7rem' }}
+                  >
+                    {unreadCount}
+                  </span>
+                )}
+              </button>
+            )}
+
             <div className="user-menu">
               <button
                 className="user-chip"
                 aria-haspopup="true"
+                aria-expanded={menuOpen}
                 onClick={() => setMenuOpen((v) => !v)}
               >
                 <span className="avatar">{user.name.charAt(0).toUpperCase()}</span>
@@ -123,6 +213,15 @@ export const Shell: React.FC<{
               </button>
               {menuOpen && (
                 <div className="dropdown open" role="menu">
+                  <button
+                    role="menuitem"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onNavigate('/settings');
+                    }}
+                  >
+                    Settings
+                  </button>
                   <button
                     role="menuitem"
                     style={{ color: '#b91c1c' }}
@@ -166,10 +265,10 @@ export const Shell: React.FC<{
           <div className="side-footer">
             <div className="side-credit-card">
               <div className="side-credit-tag">
-                <span className="credit-star">★</span> PLACEMENT PORTAL
+                <span className="credit-star">★</span> RIT PLACEMENT CELL
               </div>
               <div className="side-credit-body">
-                <b>Training &amp; Placement Cell</b>
+                <b>Rule-Based Placement Eligibility and Performance Analytics</b>
               </div>
               <div className="side-credit-meta">Rajarambapu Institute of Technology</div>
             </div>
@@ -181,12 +280,22 @@ export const Shell: React.FC<{
         )}
 
         <main id="main-content" tabIndex={-1}>
+          {notice && (
+            <div className="alert-banner warn" role="status" style={{ marginBottom: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span>{notice}</span>
+              {onDismissNotice && (
+                <button type="button" className="btn btn-ghost btn-sm" onClick={onDismissNotice}>
+                  Dismiss
+                </button>
+              )}
+            </div>
+          )}
           {children}
         </main>
 
         <footer id="footer">
           <div className="footer-slim">
-            <span>© 2026 Rajarambapu Institute of Technology · Training &amp; Placement Cell</span>
+            <span>Rajarambapu Institute of Technology</span>
           </div>
         </footer>
       </div>

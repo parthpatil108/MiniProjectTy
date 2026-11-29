@@ -81,4 +81,43 @@ describe('Team D BFF', () => {
       global.fetch = origFetch;
     }
   });
+
+  test('enforces role-based 403 FORBIDDEN on staff and admin BFF endpoints', async () => {
+    const app = createTeamDApp();
+    const stuLogin = await request(app)
+      .post('/api/v1/ui/session')
+      .send({ email: '2403036@ritindia.edu', password: 'Student@123' });
+    const stuToken = stuLogin.body.data.token as string;
+
+    const tpoLogin = await request(app)
+      .post('/api/v1/ui/session')
+      .send({ email: 'tpo@ritindia.edu', password: 'Tpo@12345' });
+    const tpoToken = tpoLogin.body.data.token as string;
+
+    // Student cannot call staff or admin endpoints
+    for (const [method, url] of [
+      ['post', '/api/v1/drives'],
+      ['get', '/api/v1/users'],
+      ['get', '/api/v1/audit'],
+      ['get', '/api/v1/ui/reports/placement-performance'],
+      ['post', '/internal/v1/deadlocks/analyse'],
+      ['post', '/internal/v1/recovery/verify'],
+    ] as const) {
+      const res = await request(app)[method](url).set('Authorization', `Bearer ${stuToken}`).send({});
+      expect(res.status).toBe(403);
+      expect(res.body.error.code).toBe('FORBIDDEN');
+    }
+
+    // TPO cannot call Admin-only endpoints
+    for (const [method, url] of [
+      ['get', '/api/v1/users'],
+      ['post', '/internal/v1/recovery/verify'],
+      ['post', '/internal/v1/deadlocks/analyse'],
+      ['post', '/internal/v1/benchmarks/index-compare'],
+    ] as const) {
+      const res = await request(app)[method](url).set('Authorization', `Bearer ${tpoToken}`).send({});
+      expect(res.status).toBe(403);
+      expect(res.body.error.code).toBe('FORBIDDEN');
+    }
+  });
 });

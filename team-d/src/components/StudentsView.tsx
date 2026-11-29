@@ -1,138 +1,260 @@
-// Team D (UI): Student academic profile page allowing updates to branch, CGPA, backlogs, and skills.
+// Team D (UI): Student academic profile page allowing updates to branch, CGPA, backlogs, attendance, skills, project score, and resume label.
 import React, { useEffect, useState } from 'react';
 import type { StudentProfile } from '../../../shared/src/commonEnvelope';
+import { SKILL_CATALOG, type CanonicalSkill } from '../../../shared/src/skillCatalog';
 import { ALLOWED_BRANCHES, PortalApiError, SessionUser, portalApi } from '../portalApi';
 
 export const StudentsView: React.FC<{ user: SessionUser }> = ({ user }) => {
   const [profile, setProfile] = useState<(StudentProfile & { _version?: number }) | null>(null);
+  const [catalog, setCatalog] = useState<readonly CanonicalSkill[]>(SKILL_CATALOG);
   const [branch, setBranch] = useState<string>(ALLOWED_BRANCHES[0]);
   const [cgpa, setCgpa] = useState('');
   const [backlogs, setBacklogs] = useState('0');
-  const [skills, setSkills] = useState('');
+  const [attendance, setAttendance] = useState('85');
+  const [projectScore, setProjectScore] = useState('75');
+  const [resumeVersion, setResumeVersion] = useState('v1.0');
+  const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
 
-  useEffect(() => {
+  const load = () => {
     if (!user.student_id) return;
     setLoading(true);
-    portalApi
-      .getStudent(user.student_id)
-      .then((res) => {
-        setProfile(res.student);
-        setBranch(res.student.branch);
-        setCgpa(String(res.student.cgpa));
-        setBacklogs(String(res.student.backlogs));
-        setSkills(res.student.skills.join(', '));
+    setError('');
+    Promise.all([
+      portalApi.getStudent(user.student_id),
+      portalApi.getSkills().catch(() => SKILL_CATALOG),
+    ])
+      .then(([{ student }, skillsCatalog]) => {
+        setCatalog(skillsCatalog);
+        setProfile(student);
+        setBranch(student.branch);
+        setCgpa(String(student.cgpa));
+        setBacklogs(String(student.backlogs));
+        setAttendance(String(student.attendance_percent ?? student.attendance ?? 85));
+        setProjectScore(String(student.project_score ?? 75));
+        setResumeVersion(String(student.resume_version ?? 'v1.0'));
+        setSelectedSkills(student.skills || []);
       })
       .catch((err) => setError(err instanceof PortalApiError ? err.actionHint : 'Could not load profile.'))
       .finally(() => setLoading(false));
-  }, [user]);
+  };
+
+  useEffect(() => {
+    load();
+  }, [user.student_id]);
+
+  const toggleSkill = (id: string) => {
+    setSelectedSkills((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+    );
+  };
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!profile) return;
+    if (!user.student_id || !profile) return;
     setMsg('');
     setError('');
-
-    const cgpaNum = Number(cgpa);
-    const backlogsNum = Number(backlogs);
-    if (Number.isNaN(cgpaNum) || cgpaNum < 0 || cgpaNum > 10) {
+    const numCgpa = Number(cgpa);
+    if (Number.isNaN(numCgpa) || numCgpa < 0 || numCgpa > 10) {
       setError('CGPA must be between 0.00 and 10.00.');
       return;
     }
-    if (!Number.isInteger(backlogsNum) || backlogsNum < 0) {
+    const numBacklogs = Number(backlogs);
+    if (!Number.isInteger(numBacklogs) || numBacklogs < 0) {
       setError('Active backlogs must be 0 or more.');
       return;
     }
-
+    const numAtt = Number(attendance);
+    if (Number.isNaN(numAtt) || numAtt < 0 || numAtt > 100) {
+      setError('Attendance must be between 0 and 100%.');
+      return;
+    }
+    const numProj = Number(projectScore);
+    if (Number.isNaN(numProj) || numProj < 0 || numProj > 100) {
+      setError('Project score must be between 0 and 100.');
+      return;
+    }
     setSaving(true);
     try {
-      const res = await portalApi.updateStudent(profile.student_id, {
+      const { student } = await portalApi.updateStudent(user.student_id, {
         branch,
-        cgpa: cgpaNum,
-        backlogs: backlogsNum,
-        skills: skills.split(',').map((s) => s.trim()).filter(Boolean),
+        cgpa: numCgpa,
+        backlogs: numBacklogs,
+        attendance_percent: numAtt,
+        project_score: numProj,
+        resume_version: resumeVersion.trim() || 'v1.0',
+        skills: selectedSkills,
         expectedVersion: profile._version,
       });
-      setProfile(res.student);
-      setMsg('Profile updated.');
+      setProfile(student);
+      setMsg('Profile updated. Drive eligibility has been recalculated.');
     } catch (err) {
-      setError(err instanceof PortalApiError ? err.actionHint : 'Could not save profile.');
+      if (err instanceof PortalApiError && err.code === 'VERSION_MISMATCH') {
+        setError('Your profile was updated elsewhere. Click Reload to get the latest version.');
+      } else {
+        setError(err instanceof PortalApiError ? err.actionHint : 'Could not update profile.');
+      }
     } finally {
       setSaving(false);
     }
   };
 
-  if (loading) return <div className="card">Loading profile…</div>;
-  if (!profile) return <div className="card form-error">{error || 'Profile not found.'}</div>;
-
   return (
-    <div>
-      <div className="page-header" style={{ marginBottom: '1.25rem' }}>
-        <h1>My Profile</h1>
-        <p className="sub">Review your institute details and keep your academic profile up to date.</p>
-      </div>
-
-      {msg && <div className="card" style={{ borderLeft: '4px solid var(--accent-emerald)', marginBottom: '1rem' }}>{msg}</div>}
-      {error && <div className="card form-error" style={{ marginBottom: '1rem' }}>{error}</div>}
-
-      <div className="card">
-        <h3 style={{ marginBottom: '.25rem' }}>{profile.name}</h3>
-        <p className="small muted" style={{ marginBottom: '1rem' }}>
-          Student ID: <b>{profile.student_id}</b> · {profile.email}
-        </p>
-
-        <form onSubmit={(e) => void save(e)} noValidate>
-          <div className="row" style={{ gap: '.75rem', flexWrap: 'wrap', marginBottom: '.75rem' }}>
-            <div style={{ flex: 1, minWidth: 160 }}>
-              <label className="form-label">Branch</label>
-              <select className="form-control" value={branch} onChange={(e) => setBranch(e.target.value)}>
-                {ALLOWED_BRANCHES.map((b) => (
-                  <option key={b} value={b}>{b}</option>
-                ))}
-              </select>
-            </div>
-            <div style={{ flex: 1, minWidth: 140 }}>
-              <label className="form-label">CGPA</label>
-              <input
-                className="form-control"
-                type="number"
-                step="0.01"
-                min="0"
-                max="10"
-                value={cgpa}
-                onChange={(e) => setCgpa(e.target.value)}
-              />
-            </div>
-            <div style={{ flex: 1, minWidth: 140 }}>
-              <label className="form-label">Active backlogs</label>
-              <input
-                className="form-control"
-                type="number"
-                min="0"
-                value={backlogs}
-                onChange={(e) => setBacklogs(e.target.value)}
-              />
-            </div>
-          </div>
-
-          <div style={{ marginBottom: '1rem' }}>
-            <label className="form-label">Skills (comma separated)</label>
-            <input
-              className="form-control"
-              placeholder="Python, SQL, React"
-              value={skills}
-              onChange={(e) => setSkills(e.target.value)}
-            />
-          </div>
-
-          <button className="btn btn-primary" type="submit" disabled={saving}>
-            {saving ? 'Saving…' : 'Save changes'}
+    <section>
+      <div className="page-head">
+        <div>
+          <h1>My Profile</h1>
+          <p className="sub">Keep your academic record, skills, and resume label up to date.</p>
+        </div>
+        {error && (
+          <button type="button" className="btn btn-secondary btn-sm" onClick={load}>
+            Reload
           </button>
-        </form>
+        )}
       </div>
-    </div>
+
+      {msg && (
+        <div className="alert-banner ok" role="status" style={{ marginBottom: '1rem' }}>
+          {msg}
+        </div>
+      )}
+      {error && (
+        <div className="alert-banner err" role="alert" style={{ marginBottom: '1rem' }}>
+          {error}
+        </div>
+      )}
+
+      {loading || !profile ? (
+        <div className="card">
+          <div className="card-body">Loading profile…</div>
+        </div>
+      ) : (
+        <div className="card" style={{ maxWidth: 720 }}>
+          <div className="card-body">
+            <div className="row between" style={{ marginBottom: '1.25rem', flexWrap: 'wrap', gap: '.5rem' }}>
+              <div>
+                <h2 style={{ margin: 0 }}>{profile.name}</h2>
+                <div className="sub">
+                  Student ID: <b>{profile.student_id}</b> · {profile.email}
+                </div>
+              </div>
+              <span className={`badge ${profile.academic_verified ? 'badge-ok' : 'badge-warn'}`}>
+                {profile.academic_verified ? 'Academic record verified' : 'Pending verification'}
+              </span>
+            </div>
+
+            <form onSubmit={(e) => void save(e)}>
+              <div className="form-grid">
+                <div className="form-group">
+                  <label htmlFor="prof-branch" className="form-label">Branch</label>
+                  <select
+                    id="prof-branch"
+                    className="form-control"
+                    value={branch}
+                    onChange={(e) => setBranch(e.target.value)}
+                  >
+                    {ALLOWED_BRANCHES.map((b) => (
+                      <option key={b} value={b}>{b}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label htmlFor="prof-cgpa" className="form-label">CGPA</label>
+                  <input
+                    id="prof-cgpa"
+                    className="form-control"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    max="10"
+                    value={cgpa}
+                    onChange={(e) => setCgpa(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="form-group">
+                  <label htmlFor="prof-backlogs" className="form-label">Active backlogs</label>
+                  <input
+                    id="prof-backlogs"
+                    className="form-control"
+                    type="number"
+                    min="0"
+                    value={backlogs}
+                    onChange={(e) => setBacklogs(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="form-group">
+                  <label htmlFor="prof-attendance" className="form-label">Attendance (%)</label>
+                  <input
+                    id="prof-attendance"
+                    className="form-control"
+                    type="number"
+                    min="0"
+                    max="100"
+                    value={attendance}
+                    onChange={(e) => setAttendance(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="form-group">
+                  <label htmlFor="prof-project-score" className="form-label">Project score (0–100)</label>
+                  <input
+                    id="prof-project-score"
+                    className="form-control"
+                    type="number"
+                    min="0"
+                    max="100"
+                    value={projectScore}
+                    onChange={(e) => setProjectScore(e.target.value)}
+                    required
+                  />
+                </div>
+                <div className="form-group">
+                  <label htmlFor="prof-resume" className="form-label">Resume version label</label>
+                  <input
+                    id="prof-resume"
+                    className="form-control"
+                    value={resumeVersion}
+                    onChange={(e) => setResumeVersion(e.target.value)}
+                    placeholder="e.g. v2.1"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="form-group" style={{ marginTop: '.75rem' }}>
+                <span className="form-label">Skills ({selectedSkills.length} selected)</span>
+                <div className="skill-chips">
+                  {catalog.map((sk) => {
+                    const active = selectedSkills.includes(sk.id);
+                    return (
+                      <button
+                        key={sk.id}
+                        type="button"
+                        className={`skill-chip ${active ? 'selected' : ''}`}
+                        aria-pressed={active}
+                        onClick={() => toggleSkill(sk.id)}
+                      >
+                        {sk.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="row" style={{ marginTop: '1rem', justifyContent: 'flex-end' }}>
+                <button id="prof-save" type="submit" className="btn btn-primary" disabled={saving}>
+                  {saving ? 'Saving…' : 'Save changes'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </section>
   );
 };

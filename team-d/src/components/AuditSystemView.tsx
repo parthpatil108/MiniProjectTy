@@ -1,84 +1,134 @@
-// Team D (UI): Plain-language activity feed for Training & Placement Officers and Admins.
+// Team D (UI): Staff Activity log (read-only append-only audit trail) with Reference code search and expandable summaries.
 import React, { useEffect, useState } from 'react';
-import { PortalApiError, formatDate, portalApi } from '../portalApi';
+import { PortalApiError, formatDate, portalApi, refCode } from '../portalApi';
 
-function describeEntry(entry: Record<string, unknown>): { text: string; time: string } {
-  const action = String(entry.action || '');
-  const after = (entry.after || {}) as Record<string, unknown>;
-  const before = (entry.before || {}) as Record<string, unknown>;
-  const company = String(after.company || before.company || '');
-  const title = String(after.title || before.title || '');
-  const name = String(after.name || after.display_name || (after.user as Record<string, unknown> | undefined)?.display_name || '');
-  const ts = String(entry.timestamp || '');
-  const d = new Date(ts);
-  const timeStr = Number.isNaN(d.getTime())
-    ? ''
-    : `${formatDate(ts)}, ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
-
-  if (action === 'DRIVE_CREATED') return { text: `Created drive for ${company}${title ? ` – ${title}` : ''}`, time: timeStr };
-  if (action === 'DRIVE_UPDATED') return { text: `Updated ${company || 'recruitment'} drive${title ? ` (${title})` : ''}`, time: timeStr };
-  if (action === 'DRIVE_DELETED') return { text: `Deleted ${company || 'recruitment'} drive`, time: timeStr };
-  if (action === 'STUDENT_REGISTERED') return { text: `${name || 'A student'} created an account`, time: timeStr };
-  if (action === 'STUDENT_UPDATED') return { text: `${name || 'A student'} updated their academic profile`, time: timeStr };
-  if (action === 'APPLICATION_CREATED') return { text: 'New student application submitted', time: timeStr };
-  if (action === 'OFFER_COMMITTED') return { text: 'Offer issued to selected candidate', time: timeStr };
-  if (action === 'USER_DISABLED') return { text: `Disabled account for ${name || 'a user'}`, time: timeStr };
-  if (action === 'USER_ENABLED') return { text: `Enabled account for ${name || 'a user'}`, time: timeStr };
-  if (action.startsWith('APPLICATION_STATE_')) {
-    return { text: `Application moved to ${action.replace('APPLICATION_STATE_', '').toLowerCase().replace(/_/g, ' ')}`, time: timeStr };
-  }
-  return { text: action.toLowerCase().replace(/_/g, ' '), time: timeStr };
-}
+const ACTION_LABELS: Record<string, string> = {
+  STUDENT_REGISTERED: 'Student account registered',
+  STUDENT_CREATED: 'Student profile created',
+  STUDENT_UPDATED: 'Student profile updated',
+  DRIVE_CREATED: 'Drive created',
+  DRIVE_UPDATED: 'Drive updated',
+  DRIVE_CLOSED: 'Drive closed',
+  DRIVE_REOPENED: 'Drive reopened',
+  DRIVE_DELETED: 'Drive deleted',
+  USER_STATUS_UPDATED: 'Account status updated',
+  APPLICATION_CREATED: 'Application submitted',
+  APPLICATION_WITHDRAWN: 'Application withdrawn',
+  OFFER_COMMITTED: 'Offer issued',
+  OFFER_COMPENSATED: 'Offer reservation released',
+};
 
 export const AuditSystemView: React.FC = () => {
   const [entries, setEntries] = useState<Array<Record<string, unknown>>>([]);
+  const [search, setSearch] = useState('');
+  const [expandedIdx, setExpandedIdx] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    setLoading(true);
     portalApi
       .getActivity()
-      .then((res) => setEntries(res.entries.filter((e) => !String(e.action || '').startsWith('SEED_'))))
-      .catch((err) => setError(err instanceof PortalApiError ? err.actionHint : 'Could not load activity.'))
+      .then((res) => setEntries(res.entries))
+      .catch((err) => setError(err instanceof PortalApiError ? err.actionHint : 'Could not load activity log.'))
       .finally(() => setLoading(false));
   }, []);
 
-  if (error) return <div className="card form-error">{error}</div>;
+  const filtered = entries.filter((e) => {
+    if (!search.trim()) return true;
+    const q = search.trim().toLowerCase();
+    const action = String(e.action || '');
+    const label = ACTION_LABELS[action] || action;
+    const rc = refCode(String(e.correlation_id || ''));
+    return (
+      label.toLowerCase().includes(q) ||
+      String(e.actor || '').toLowerCase().includes(q) ||
+      String(e.entity_id || '').toLowerCase().includes(q) ||
+      rc.toLowerCase().includes(q)
+    );
+  });
 
   return (
-    <div>
-      <div className="page-header" style={{ marginBottom: '1.25rem' }}>
-        <h1>Recent Activity</h1>
-        <p className="sub">Summary of recent placement cell and student actions.</p>
+    <section>
+      <div className="page-head">
+        <div>
+          <h1>Placement Activity</h1>
+          <p className="sub">Immutable record of recent placement, drive, and account actions.</p>
+        </div>
       </div>
+
+      {error && (
+        <div className="alert-banner err" role="alert" style={{ marginBottom: '1rem' }}>
+          {error}
+        </div>
+      )}
+
       <div className="card">
-        {loading ? (
-          <p className="muted">Loading activity…</p>
-        ) : entries.length === 0 ? (
-          <p className="muted">No recent activity yet.</p>
-        ) : (
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Event</th>
-                <th>When</th>
-              </tr>
-            </thead>
-            <tbody>
-              {entries.slice(0, 40).map((e, idx) => {
-                const item = describeEntry(e);
-                return (
-                  <tr key={idx}>
-                    <td>{item.text}</td>
-                    <td className="small muted">{item.time}</td>
+        <div className="card-body">
+          <input
+            aria-label="Filter activity"
+            className="form-control"
+            style={{ maxWidth: 360, marginBottom: '1rem' }}
+            placeholder="Search by action, actor, or Reference code…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+
+          {loading ? (
+            <p className="sub">Loading activity…</p>
+          ) : (
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Date</th>
+                    <th scope="col">Action</th>
+                    <th scope="col">Actor</th>
+                    <th scope="col">Reference code</th>
+                    <th scope="col">Details</th>
                   </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        )}
+                </thead>
+                <tbody>
+                  {filtered.slice(0, 100).map((e, idx) => {
+                    const action = String(e.action || '');
+                    const isOpen = expandedIdx === idx;
+                    return (
+                      <React.Fragment key={idx}>
+                        <tr>
+                          <td>{formatDate(String(e.timestamp || ''))}</td>
+                          <td><b>{ACTION_LABELS[action] || action}</b></td>
+                          <td>{String(e.actor || '—')}</td>
+                          <td><code>{refCode(String(e.correlation_id || ''))}</code></td>
+                          <td>
+                            <button
+                              type="button"
+                              className="btn btn-ghost btn-sm"
+                              onClick={() => setExpandedIdx(isOpen ? null : idx)}
+                            >
+                              {isOpen ? 'Hide' : 'View'}
+                            </button>
+                          </td>
+                        </tr>
+                        {isOpen && (
+                          <tr>
+                            <td colSpan={5} className="sub">
+                              Record: {String(e.entity_table || 'record')} · {String(e.entity_id || '—')}
+                            </td>
+                          </tr>
+                        )}
+                      </React.Fragment>
+                    );
+                  })}
+                  {filtered.length === 0 && (
+                    <tr>
+                      <td colSpan={5} className="sub">No matching activity entries.</td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
       </div>
-    </div>
+    </section>
   );
 };

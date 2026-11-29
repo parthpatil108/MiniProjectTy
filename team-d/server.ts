@@ -13,12 +13,14 @@ import {
   verifyJwt,
 } from '../shared/src/commonEnvelope';
 import {
+  ForbiddenError,
   UnauthorizedError,
   UpstreamUnavailableError,
   ValidationError,
   errorHandler,
 } from '../shared/src/errorEnvelope';
 import { sendSuccess } from '../shared/src/responseEnvelope';
+import { SKILL_CATALOG } from '../shared/src/skillCatalog';
 
 interface AuthedRequest extends Request {
   correlationId: string;
@@ -200,6 +202,57 @@ export function createTeamDApp(): Express {
     return sendSuccess(res, { user: r.user }, r.correlationId);
   });
 
+  app.get('/api/v1/ui/me', requireSession, (req, res) => {
+    const r = req as AuthedRequest;
+    return sendSuccess(res, { user: r.user }, r.correlationId);
+  });
+
+  app.get('/api/v1/ui/notifications', requireSession, async (req, res, next) => {
+    try {
+      const r = req as AuthedRequest;
+      const auth = { Authorization: r.rawAuth! };
+      const appsRes = await callJson<{ data: { applications: Array<Record<string, unknown>> } }>(
+        `${teamCUrl}/api/v1/applications`,
+        { headers: auth },
+        r.correlationId,
+        'team-c',
+      );
+      const apps = appsRes.body.data?.applications || [];
+      const drivesRes = await callJson<{ data: { drives: Array<Record<string, unknown>> } }>(
+        `${teamCUrl}/api/v1/drives`,
+        { headers: auth },
+        r.correlationId,
+        'team-c',
+      );
+      const drivesById = new Map(
+        (drivesRes.body.data?.drives || []).map((d) => [String(d.drive_id), d]),
+      );
+      const notifications = apps
+        .map((a) => {
+          const d = drivesById.get(String(a.drive_id));
+          return {
+            id: `${a.application_id}-${a.state}-${a.updated_at}`,
+            application_id: String(a.application_id),
+            drive_id: String(a.drive_id),
+            company: d ? String(d.company) : 'Campus Drive',
+            role: d ? String(d.title || 'Campus Role') : '',
+            state: String(a.state),
+            lease_id: a.lease_id ? String(a.lease_id) : null,
+            timestamp: String(a.updated_at || a.created_at || new Date().toISOString()),
+          };
+        })
+        .sort((x, y) => y.timestamp.localeCompare(x.timestamp));
+      return sendSuccess(res, { notifications }, r.correlationId);
+    } catch (err) {
+      return next(err);
+    }
+  });
+
+  app.get('/api/v1/skills', (req, res) => {
+    const r = req as AuthedRequest;
+    return sendSuccess(res, { skills: SKILL_CATALOG }, r.correlationId);
+  });
+
   app.delete('/api/v1/ui/session', (req, res) => {
     const r = req as AuthedRequest;
     return sendSuccess(res, { signedOut: true }, r.correlationId);
@@ -281,8 +334,18 @@ export function createTeamDApp(): Express {
     }
   });
 
+  const requireBffRole = (...allowed: string[]) => {
+    return (req: Request, _res: Response, next: NextFunction) => {
+      const r = req as AuthedRequest;
+      if (!r.user || !allowed.includes(r.user.role)) {
+        return next(new ForbiddenError(`Role ${r.user?.role || 'anonymous'} is not allowed`));
+      }
+      return next();
+    };
+  };
+
   // Thin proxy helper for Team A / B / C endpoints
-  const proxyTo = (baseUrl: string, serviceName: string, requireUser = true) => {
+  const proxyTo = (baseUrl: string, serviceName: string, requireUser = true, pathOverride?: string) => {
     return async (req: Request, res: Response, next: NextFunction) => {
       try {
         const r = req as AuthedRequest;
@@ -294,7 +357,10 @@ export function createTeamDApp(): Express {
         const idem = req.header('Idempotency-Key');
         if (idem) headers['Idempotency-Key'] = idem;
 
-        const targetUrl = `${baseUrl}${req.originalUrl}`;
+        const targetPath = pathOverride
+          ? pathOverride.replace(/:([a-zA-Z0-9_]+)/g, (_, k) => encodeURIComponent(req.params[k] || ''))
+          : req.originalUrl;
+        const targetUrl = `${baseUrl}${targetPath}`;
         const result = await callJson(
           targetUrl,
           {
@@ -312,28 +378,106 @@ export function createTeamDApp(): Express {
     };
   };
 
+  app.get('/api/v1/ui/drives', requireSession, proxyTo(teamCUrl, 'team-c', true, '/api/v1/drives'));
+  app.patch('/api/v1/ui/drives/:id', requireSession, requireBffRole(ROLES.FACULTY_TPO, ROLES.PLACEMENT_ADMIN), proxyTo(teamCUrl, 'team-c', true, '/api/v1/drives/:id'));
+  app.post('/api/v1/ui/applications', requireSession, requireBffRole(ROLES.STUDENT), proxyTo(teamCUrl, 'team-c', true, '/api/v1/applications'));
+  app.post('/api/v1/ui/rankings/preview', requireSession, requireBffRole(ROLES.FACULTY_TPO, ROLES.PLACEMENT_ADMIN), async (req, res, next) => {
+    try {
+      const r = req as AuthedRequest;
+      const result = await callJson(
+        `${teamBUrl}/api/v1/rankings/compute`,
+        {
+          method: 'POST',
+          headers: { Authorization: r.rawAuth! },
+          body: JSON.stringify({ ...(req.body || {}), preview: true }),
+        },
+        r.correlationId,
+        'team-b',
+      );
+      return res.status(result.status).json(result.body);
+    } catch (err) {
+      return next(err);
+    }
+  });
+  app.get('/api/v1/ui/rankings', requireSession, requireBffRole(ROLES.FACULTY_TPO, ROLES.PLACEMENT_ADMIN), async (req, res, next) => {
+    try {
+      const r = req as AuthedRequest;
+      const driveId = String(req.query.drive_id || 'DRV001');
+      const result = await callJson(
+        `${teamBUrl}/api/v1/rankings/compute`,
+        {
+          method: 'POST',
+          headers: { Authorization: r.rawAuth! },
+          body: JSON.stringify({ drive_id: driveId, preview: true }),
+        },
+        r.correlationId,
+        'team-b',
+      );
+      return res.status(result.status).json(result.body);
+    } catch (err) {
+      return next(err);
+    }
+  });
+  app.get('/api/v1/ui/reports/placement-performance', requireSession, requireBffRole(ROLES.FACULTY_TPO, ROLES.PLACEMENT_ADMIN), async (req, res, next) => {
+    try {
+      const r = req as AuthedRequest;
+      const auth = { Authorization: r.rawAuth! };
+      const [reportRes, cohortRes, metricsRes] = await Promise.all([
+        callJson<{ data: Record<string, unknown> }>(`${teamCUrl}/api/v1/reports/placement-performance`, { headers: auth }, r.correlationId, 'team-c'),
+        callJson<{ data: Record<string, unknown> }>(`${teamBUrl}/api/v1/analytics/cohort`, { headers: auth }, r.correlationId, 'team-b').catch(() => null),
+        callJson<{ data: Record<string, unknown> }>(`${teamAUrl}/api/v1/eligibility/metrics`, { headers: auth }, r.correlationId, 'team-a').catch(() => null),
+      ]);
+      if (reportRes.status >= 400) return res.status(reportRes.status).json(reportRes.body);
+      return sendSuccess(
+        res,
+        {
+          ...(reportRes.body.data || {}),
+          cohort: cohortRes?.body?.data || null,
+          eligibility_metrics: metricsRes?.body?.data || null,
+        },
+        r.correlationId,
+      );
+    } catch (err) {
+      return next(err);
+    }
+  });
+
   app.get('/api/v1/drives', requireSession, proxyTo(teamCUrl, 'team-c'));
-  app.post('/api/v1/drives', requireSession, proxyTo(teamCUrl, 'team-c'));
-  app.patch('/api/v1/drives/:id', requireSession, proxyTo(teamCUrl, 'team-c'));
-  app.post('/api/v1/drives/:id/close', requireSession, proxyTo(teamCUrl, 'team-c'));
-  app.post('/api/v1/drives/:id/reopen', requireSession, proxyTo(teamCUrl, 'team-c'));
-  app.delete('/api/v1/drives/:id', requireSession, proxyTo(teamCUrl, 'team-c'));
-  app.get('/api/v1/users', requireSession, proxyTo(teamCUrl, 'team-c'));
-  app.patch('/api/v1/users/:id/status', requireSession, proxyTo(teamCUrl, 'team-c'));
-  app.get('/api/v1/students', requireSession, proxyTo(teamCUrl, 'team-c'));
+  app.post('/api/v1/drives', requireSession, requireBffRole(ROLES.FACULTY_TPO, ROLES.PLACEMENT_ADMIN), proxyTo(teamCUrl, 'team-c'));
+  app.patch('/api/v1/drives/:id', requireSession, requireBffRole(ROLES.FACULTY_TPO, ROLES.PLACEMENT_ADMIN), proxyTo(teamCUrl, 'team-c'));
+  app.post('/api/v1/drives/:id/close', requireSession, requireBffRole(ROLES.FACULTY_TPO, ROLES.PLACEMENT_ADMIN), proxyTo(teamCUrl, 'team-c'));
+  app.post('/api/v1/drives/:id/reopen', requireSession, requireBffRole(ROLES.FACULTY_TPO, ROLES.PLACEMENT_ADMIN), proxyTo(teamCUrl, 'team-c'));
+  app.delete('/api/v1/drives/:id', requireSession, requireBffRole(ROLES.FACULTY_TPO, ROLES.PLACEMENT_ADMIN), proxyTo(teamCUrl, 'team-c'));
+  app.get('/api/v1/drives/:driveId/queue', requireSession, proxyTo(teamAUrl, 'team-a'));
+  app.get('/api/v1/users', requireSession, requireBffRole(ROLES.PLACEMENT_ADMIN), proxyTo(teamCUrl, 'team-c'));
+  app.patch('/api/v1/users/:id/status', requireSession, requireBffRole(ROLES.PLACEMENT_ADMIN), proxyTo(teamCUrl, 'team-c'));
+  app.get('/api/v1/students', requireSession, requireBffRole(ROLES.FACULTY_TPO, ROLES.PLACEMENT_ADMIN), proxyTo(teamCUrl, 'team-c'));
   app.get('/api/v1/students/:id', requireSession, proxyTo(teamCUrl, 'team-c'));
   app.patch('/api/v1/students/:id', requireSession, proxyTo(teamCUrl, 'team-c'));
   app.get('/api/v1/applications', requireSession, proxyTo(teamCUrl, 'team-c'));
   app.post('/api/v1/applications', requireSession, proxyTo(teamCUrl, 'team-c'));
   app.post('/api/v1/applications/:id/withdraw', requireSession, proxyTo(teamCUrl, 'team-c'));
-  app.post('/internal/v1/applications/:id/transition', requireSession, proxyTo(teamCUrl, 'team-c'));
-  app.post('/internal/v1/offers/commit', requireSession, proxyTo(teamCUrl, 'team-c'));
-  app.get('/api/v1/audit', requireSession, proxyTo(teamCUrl, 'team-c'));
-  app.get('/api/v1/reports/placement-performance', requireSession, proxyTo(teamCUrl, 'team-c'));
-  app.post('/internal/v1/recovery/verify', requireSession, proxyTo(teamCUrl, 'team-c'));
-  app.post('/api/v1/rankings/compute', requireSession, proxyTo(teamBUrl, 'team-b'));
-  app.get('/api/v1/analytics/cohort', requireSession, proxyTo(teamBUrl, 'team-b'));
-  app.get('/api/v1/eligibility/metrics', requireSession, proxyTo(teamAUrl, 'team-a'));
+  app.post('/internal/v1/applications/:id/transition', requireSession, requireBffRole(ROLES.FACULTY_TPO, ROLES.PLACEMENT_ADMIN), proxyTo(teamCUrl, 'team-c'));
+  app.post('/internal/v1/offers/commit', requireSession, requireBffRole(ROLES.FACULTY_TPO, ROLES.PLACEMENT_ADMIN), proxyTo(teamCUrl, 'team-c'));
+  app.post('/internal/v1/offers/compensate', requireSession, requireBffRole(ROLES.FACULTY_TPO, ROLES.PLACEMENT_ADMIN), proxyTo(teamCUrl, 'team-c'));
+  app.get('/api/v1/audit', requireSession, requireBffRole(ROLES.FACULTY_TPO, ROLES.PLACEMENT_ADMIN), proxyTo(teamCUrl, 'team-c'));
+  app.get('/api/v1/reports/placement-performance', requireSession, requireBffRole(ROLES.FACULTY_TPO, ROLES.PLACEMENT_ADMIN), proxyTo(teamCUrl, 'team-c'));
+  app.post('/internal/v1/recovery/verify', requireSession, requireBffRole(ROLES.PLACEMENT_ADMIN), proxyTo(teamCUrl, 'team-c'));
+  app.post('/internal/v1/benchmarks/index-compare', requireSession, requireBffRole(ROLES.PLACEMENT_ADMIN), proxyTo(teamCUrl, 'team-c'));
+  app.post('/api/v1/rankings/compute', requireSession, requireBffRole(ROLES.FACULTY_TPO, ROLES.PLACEMENT_ADMIN), proxyTo(teamBUrl, 'team-b'));
+  app.get('/api/v1/rankings/:rankingId', requireSession, requireBffRole(ROLES.FACULTY_TPO, ROLES.PLACEMENT_ADMIN), proxyTo(teamBUrl, 'team-b'));
+  app.get('/api/v1/analytics/cohort', requireSession, requireBffRole(ROLES.FACULTY_TPO, ROLES.PLACEMENT_ADMIN), proxyTo(teamBUrl, 'team-b'));
+  app.post('/api/v1/analytics/analyse', requireSession, requireBffRole(ROLES.FACULTY_TPO, ROLES.PLACEMENT_ADMIN), proxyTo(teamBUrl, 'team-b'));
+  app.get('/api/v1/profiles', requireSession, requireBffRole(ROLES.PLACEMENT_ADMIN), proxyTo(teamBUrl, 'team-b'));
+  app.get('/api/v1/metrics/ranking', requireSession, requireBffRole(ROLES.PLACEMENT_ADMIN), proxyTo(teamBUrl, 'team-b'));
+  app.get('/internal/v1/shortlist-index/:key', requireSession, requireBffRole(ROLES.PLACEMENT_ADMIN), proxyTo(teamBUrl, 'team-b'));
+  app.post('/internal/v1/shortlist-cache/invalidate', requireSession, requireBffRole(ROLES.PLACEMENT_ADMIN), proxyTo(teamBUrl, 'team-b'));
+  app.get('/api/v1/eligibility/metrics', requireSession, requireBffRole(ROLES.PLACEMENT_ADMIN), proxyTo(teamAUrl, 'team-a'));
+  app.get('/api/v1/locks', requireSession, requireBffRole(ROLES.FACULTY_TPO, ROLES.PLACEMENT_ADMIN), proxyTo(teamAUrl, 'team-a'));
+  app.delete('/internal/v1/locks/:leaseId', requireSession, requireBffRole(ROLES.FACULTY_TPO, ROLES.PLACEMENT_ADMIN), proxyTo(teamAUrl, 'team-a'));
+  app.post('/internal/v1/queue/policy', requireSession, requireBffRole(ROLES.PLACEMENT_ADMIN), proxyTo(teamAUrl, 'team-a'));
+  app.post('/internal/v1/rules/evaluate', requireSession, requireBffRole(ROLES.PLACEMENT_ADMIN), proxyTo(teamAUrl, 'team-a'));
+  app.post('/internal/v1/deadlocks/analyse', requireSession, requireBffRole(ROLES.PLACEMENT_ADMIN), proxyTo(teamAUrl, 'team-a'));
 
   // SSE Bridge: Team D tails Team C's outbox stream
   app.get('/api/v1/ui/stream', async (req, res) => {

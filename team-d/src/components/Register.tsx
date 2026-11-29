@@ -1,6 +1,8 @@
-// Team D (UI): Student account creation page with live student ID preview and inline validation.
-import React, { useState } from 'react';
+// Team D (UI): Student account creation page with live student ID preview, skill chips, and aligned validation.
+import React, { useEffect, useRef, useState } from 'react';
+import { SKILL_CATALOG, type CanonicalSkill } from '../../../shared/src/skillCatalog';
 import { ALLOWED_BRANCHES, PortalApiError, SessionUser, portalApi } from '../portalApi';
+import { EyeIcon, EyeOffIcon } from './Icons';
 
 const EMAIL_RE = /^[0-9]{7}@ritindia\.edu$/;
 
@@ -13,14 +15,46 @@ export const RegisterView: React.FC<{
   const [password, setPassword] = useState('');
   const [confirmPw, setConfirmPw] = useState('');
   const [showPw, setShowPw] = useState(false);
+  const [showConfirmPw, setShowConfirmPw] = useState(false);
   const [branch, setBranch] = useState<string>(ALLOWED_BRANCHES[0]);
   const [cgpa, setCgpa] = useState('');
   const [backlogs, setBacklogs] = useState('0');
+  const [attendance, setAttendance] = useState('85');
+  const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
+  const [catalog, setCatalog] = useState<readonly CanonicalSkill[]>(SKILL_CATALOG);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const pwRef = useRef<HTMLInputElement>(null);
+  const confirmRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    portalApi.getSkills().then((s) => setCatalog(s)).catch(() => {});
+  }, []);
 
   const trimmedEmail = email.trim().toLowerCase();
   const derivedId = EMAIL_RE.test(trimmedEmail) ? trimmedEmail.slice(0, 7) : null;
+
+  const toggleSkill = (id: string) => {
+    setError('');
+    setSelectedSkills((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+    );
+  };
+
+  const toggleFieldPw = (
+    ref: React.RefObject<HTMLInputElement | null>,
+    setter: React.Dispatch<React.SetStateAction<boolean>>,
+  ) => {
+    const start = ref.current?.selectionStart ?? null;
+    const end = ref.current?.selectionEnd ?? null;
+    setter((v) => !v);
+    requestAnimationFrame(() => {
+      if (ref.current) {
+        ref.current.focus();
+        if (start !== null && end !== null) ref.current.setSelectionRange(start, end);
+      }
+    });
+  };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -31,7 +65,7 @@ export const RegisterView: React.FC<{
       return;
     }
     if (!EMAIL_RE.test(trimmedEmail)) {
-      setError('Enter a valid 7-digit institute email (e.g. 2403036@ritindia.edu).');
+      setError('Use your college email, e.g. 2403036@ritindia.edu');
       return;
     }
     if (password.length < 8 || !/[a-zA-Z]/.test(password) || !/[0-9]/.test(password)) {
@@ -52,6 +86,11 @@ export const RegisterView: React.FC<{
       setError('Active backlogs must be 0 or more.');
       return;
     }
+    const numAtt = Number(attendance);
+    if (attendance === '' || Number.isNaN(numAtt) || numAtt < 0 || numAtt > 100) {
+      setError('Attendance must be between 0 and 100%.');
+      return;
+    }
 
     setLoading(true);
     try {
@@ -62,6 +101,8 @@ export const RegisterView: React.FC<{
         branch,
         cgpa: numCgpa,
         backlogs: numBacklogs,
+        attendance_percent: numAtt,
+        skills: selectedSkills,
       });
       onSuccess(user);
     } catch (err) {
@@ -79,7 +120,11 @@ export const RegisterView: React.FC<{
             className="brand-logo-img"
             style={{ width: 64, height: 64, background: '#ffffff', padding: 4, borderRadius: 8 }}
           >
-            <img src="/assets/logo.svg" alt="Rajarambapu Institute of Technology" />
+            <img
+              src="/assets/logo.svg"
+              alt="Rule-Based Placement Eligibility and Performance Analytics"
+              title="Rule-Based Placement Eligibility and Performance Analytics"
+            />
           </div>
           <div>
             <b style={{ fontSize: '1.15rem', display: 'block', letterSpacing: '-0.01em' }}>
@@ -102,84 +147,103 @@ export const RegisterView: React.FC<{
           </div>
         </div>
         <div className="hero-divider-bar" />
-        <h1>Student Account Registration</h1>
+        <h1>Rule-Based Placement Eligibility and Performance Analytics</h1>
       </section>
 
       <div className="auth-panel">
-        <div className="auth-card" style={{ maxWidth: 540 }}>
-          <div className="auth-card-header">
+        <div className="auth-card auth-card-unified">
+          <div className="auth-card-header" style={{ textAlign: 'center' }}>
             <h2>Create account</h2>
-            <p className="sub" style={{ marginBottom: '1rem' }}>
+            <p className="sub" style={{ marginBottom: '1.1rem' }}>
               Register with your institute email to browse and apply for campus drives.
             </p>
           </div>
+          {error && (
+            <div id="register-error" className="auth-alert" role="alert">
+              {error}
+            </div>
+          )}
           <form id="register-form" noValidate onSubmit={(e) => void submit(e)}>
-            <div className="form-group" style={{ marginBottom: '.75rem' }}>
+            <div className="form-group">
               <label htmlFor="reg-name" className="form-label">Full name</label>
               <input
                 id="reg-name"
                 className="form-control"
-                placeholder="e.g. Aditya Joshi"
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => { setName(e.target.value); setError(''); }}
+                placeholder="e.g. Aditya Joshi"
                 required
               />
             </div>
 
-            <div className="form-group" style={{ marginBottom: '.75rem' }}>
+            <div className="form-group">
               <label htmlFor="reg-email" className="form-label">Institute Email</label>
               <input
                 id="reg-email"
                 className="form-control"
                 type="email"
-                placeholder="2403036@ritindia.edu"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => { setEmail(e.target.value); setError(''); }}
+                placeholder="2403036@ritindia.edu"
                 required
               />
               {derivedId && (
-                <div className="small muted" style={{ marginTop: '.25rem' }}>
+                <div className="sub" style={{ marginTop: '.25rem' }}>
                   Your student ID: <b>{derivedId}</b>
                 </div>
               )}
             </div>
 
-            <div className="row" style={{ gap: '.75rem', marginBottom: '.75rem' }}>
-              <div className="form-group" style={{ flex: 1, marginBottom: 0 }}>
-                <label htmlFor="reg-password" className="form-label">Password</label>
+            <div className="form-group">
+              <label htmlFor="reg-password" className="form-label">Password</label>
+              <div className="pw-wrap">
                 <input
+                  ref={pwRef}
                   id="reg-password"
                   className="form-control"
                   type={showPw ? 'text' : 'password'}
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e) => { setPassword(e.target.value); setError(''); }}
                   required
                 />
-              </div>
-              <div className="form-group" style={{ flex: 1, marginBottom: 0 }}>
-                <label htmlFor="reg-confirm" className="form-label">Confirm password</label>
-                <div className="row" style={{ gap: '.35rem' }}>
-                  <input
-                    id="reg-confirm"
-                    className="form-control"
-                    type={showPw ? 'text' : 'password'}
-                    value={confirmPw}
-                    onChange={(e) => setConfirmPw(e.target.value)}
-                    required
-                  />
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    onClick={() => setShowPw((v) => !v)}
-                  >
-                    {showPw ? 'Hide' : 'Show'}
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  className="pw-toggle"
+                  aria-label={showPw ? 'Hide password' : 'Show password'}
+                  aria-pressed={showPw}
+                  onClick={() => toggleFieldPw(pwRef, setShowPw)}
+                >
+                  {showPw ? <EyeOffIcon /> : <EyeIcon />}
+                </button>
               </div>
             </div>
 
-            <div className="row" style={{ gap: '.75rem', marginBottom: '.75rem' }}>
-              <div className="form-group" style={{ flex: 1, marginBottom: 0 }}>
+            <div className="form-group">
+              <label htmlFor="reg-confirm" className="form-label">Confirm password</label>
+              <div className="pw-wrap">
+                <input
+                  ref={confirmRef}
+                  id="reg-confirm"
+                  className="form-control"
+                  type={showConfirmPw ? 'text' : 'password'}
+                  value={confirmPw}
+                  onChange={(e) => { setConfirmPw(e.target.value); setError(''); }}
+                  required
+                />
+                <button
+                  type="button"
+                  className="pw-toggle"
+                  aria-label={showConfirmPw ? 'Hide password' : 'Show password'}
+                  aria-pressed={showConfirmPw}
+                  onClick={() => toggleFieldPw(confirmRef, setShowConfirmPw)}
+                >
+                  {showConfirmPw ? <EyeOffIcon /> : <EyeIcon />}
+                </button>
+              </div>
+            </div>
+
+            <div className="form-grid">
+              <div className="form-group">
                 <label htmlFor="reg-branch" className="form-label">Branch</label>
                 <select
                   id="reg-branch"
@@ -192,7 +256,7 @@ export const RegisterView: React.FC<{
                   ))}
                 </select>
               </div>
-              <div className="form-group" style={{ flex: 1, marginBottom: 0 }}>
+              <div className="form-group">
                 <label htmlFor="reg-cgpa" className="form-label">CGPA</label>
                 <input
                   id="reg-cgpa"
@@ -201,13 +265,16 @@ export const RegisterView: React.FC<{
                   step="0.01"
                   min="0"
                   max="10"
-                  placeholder="8.50"
                   value={cgpa}
-                  onChange={(e) => setCgpa(e.target.value)}
+                  onChange={(e) => { setCgpa(e.target.value); setError(''); }}
+                  placeholder="8.50"
                   required
                 />
               </div>
-              <div className="form-group" style={{ flex: 1, marginBottom: 0 }}>
+            </div>
+
+            <div className="form-grid">
+              <div className="form-group">
                 <label htmlFor="reg-backlogs" className="form-label">Active backlogs</label>
                 <input
                   id="reg-backlogs"
@@ -215,19 +282,49 @@ export const RegisterView: React.FC<{
                   type="number"
                   min="0"
                   value={backlogs}
-                  onChange={(e) => setBacklogs(e.target.value)}
+                  onChange={(e) => { setBacklogs(e.target.value); setError(''); }}
+                  required
+                />
+              </div>
+              <div className="form-group">
+                <label htmlFor="reg-attendance" className="form-label">Attendance (%)</label>
+                <input
+                  id="reg-attendance"
+                  className="form-control"
+                  type="number"
+                  min="0"
+                  max="100"
+                  value={attendance}
+                  onChange={(e) => { setAttendance(e.target.value); setError(''); }}
                   required
                 />
               </div>
             </div>
 
-            <div id="register-error" className="form-error" role="alert" style={{ minHeight: '1.2rem' }}>
-              {error}
+            <div className="form-group">
+              <span className="form-label">Skills ({selectedSkills.length} selected)</span>
+              <div className="skill-chips" style={{ maxHeight: 130, overflowY: 'auto', padding: '0.25rem 0' }}>
+                {catalog.map((sk) => {
+                  const active = selectedSkills.includes(sk.id);
+                  return (
+                    <button
+                      key={sk.id}
+                      type="button"
+                      className={`skill-chip ${active ? 'selected' : ''}`}
+                      aria-pressed={active}
+                      onClick={() => toggleSkill(sk.id)}
+                    >
+                      {sk.name}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
+
             <button
-              id="register-submit"
+              id="reg-submit"
               className="btn btn-primary"
-              style={{ width: '100%', marginTop: '.5rem' }}
+              style={{ marginTop: '.25rem' }}
               type="submit"
               disabled={loading}
             >
@@ -235,7 +332,7 @@ export const RegisterView: React.FC<{
             </button>
           </form>
 
-          <p className="sub" style={{ textAlign: 'center', marginTop: '1rem' }}>
+          <p className="sub" style={{ textAlign: 'center', marginTop: '1rem', marginBottom: 0 }}>
             Already have an account?{' '}
             <a
               className="link"

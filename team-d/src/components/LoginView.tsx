@@ -1,6 +1,9 @@
-// Team D (UI): Sign-in page with email/password form and link to student registration.
-import React, { useState } from 'react';
+// Team D (UI): Sign-in page with aligned form, eye password toggle, and clear inline validation.
+import React, { useRef, useState } from 'react';
 import { PortalApiError, SessionUser, portalApi } from '../portalApi';
+import { EyeIcon, EyeOffIcon } from './Icons';
+
+const COLLEGE_EMAIL_RE = /^([0-9]{7}|tpo|admin)@ritindia\.edu$/;
 
 export const LoginView: React.FC<{
   notice?: string;
@@ -10,22 +13,56 @@ export const LoginView: React.FC<{
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPw, setShowPw] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const pwRef = useRef<HTMLInputElement>(null);
+
+  const togglePw = () => {
+    const input = pwRef.current;
+    const start = input?.selectionStart ?? null;
+    const end = input?.selectionEnd ?? null;
+    setShowPw((v) => !v);
+    requestAnimationFrame(() => {
+      if (pwRef.current) {
+        pwRef.current.focus();
+        if (start !== null && end !== null) {
+          pwRef.current.setSelectionRange(start, end);
+        }
+      }
+    });
+  };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    if (!email.trim() || !password) {
-      setError('Enter your institute email and password.');
+    const trimmed = email.trim().toLowerCase();
+    const errs: { email?: string; password?: string } = {};
+    if (!trimmed) {
+      errs.email = 'Enter your email address';
+    } else if (!COLLEGE_EMAIL_RE.test(trimmed)) {
+      errs.email = 'Use your college email, e.g. 2403036@ritindia.edu';
+    }
+    if (!password) {
+      errs.password = 'Enter your password';
+    }
+    if (errs.email || errs.password) {
+      setFieldErrors(errs);
       return;
     }
+    setFieldErrors({});
     setLoading(true);
     try {
-      const user = await portalApi.login(email.trim(), password);
+      const user = await portalApi.login(trimmed, password);
       onSuccess(user);
     } catch (err) {
-      setError(err instanceof PortalApiError ? err.actionHint : 'Invalid email or password.');
+      setError(
+        err instanceof PortalApiError
+          ? err.actionHint
+          : 'Incorrect email or password. Please check your details and try again.',
+      );
+      setPassword('');
+      requestAnimationFrame(() => pwRef.current?.focus());
     } finally {
       setLoading(false);
     }
@@ -39,7 +76,11 @@ export const LoginView: React.FC<{
             className="brand-logo-img"
             style={{ width: 64, height: 64, background: '#ffffff', padding: 4, borderRadius: 8 }}
           >
-            <img src="/assets/logo.svg" alt="Rajarambapu Institute of Technology" />
+            <img
+              src="/assets/logo.svg"
+              alt="Rule-Based Placement Eligibility and Performance Analytics"
+              title="Rule-Based Placement Eligibility and Performance Analytics"
+            />
           </div>
           <div>
             <b style={{ fontSize: '1.15rem', display: 'block', letterSpacing: '-0.01em' }}>
@@ -62,24 +103,29 @@ export const LoginView: React.FC<{
           </div>
         </div>
         <div className="hero-divider-bar" />
-        <h1>Campus Placement &amp; Recruitment Portal</h1>
+        <h1>Rule-Based Placement Eligibility and Performance Analytics</h1>
       </section>
 
       <div className="auth-panel">
-        <div className="auth-card">
-          <div className="auth-card-header">
+        <div className="auth-card auth-card-unified">
+          <div className="auth-card-header" style={{ textAlign: 'center' }}>
             <h2>Sign In</h2>
             <p className="sub" style={{ marginBottom: '1.25rem' }}>
               Enter your institute credentials to view placement drives and applications.
             </p>
           </div>
           {notice && (
-            <div className="form-error" role="status" style={{ marginBottom: '.75rem' }}>
+            <div className="auth-alert" role="status">
               {notice}
             </div>
           )}
+          {error && (
+            <div id="login-error" className="auth-alert" role="alert">
+              {error}
+            </div>
+          )}
           <form id="login-form" noValidate onSubmit={(e) => void submit(e)}>
-            <div className="form-group" style={{ marginBottom: '.9rem' }}>
+            <div className="form-group">
               <label htmlFor="login-email" className="form-label">
                 Institute Email
               </label>
@@ -90,40 +136,52 @@ export const LoginView: React.FC<{
                 autoComplete="username"
                 placeholder="2403036@ritindia.edu"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  setError('');
+                  if (fieldErrors.email) setFieldErrors((p) => ({ ...p, email: undefined }));
+                }}
+                aria-invalid={Boolean(fieldErrors.email)}
                 required
               />
+              {fieldErrors.email && <div className="form-error">{fieldErrors.email}</div>}
             </div>
-            <div className="form-group" style={{ marginBottom: '.4rem' }}>
+            <div className="form-group">
               <label htmlFor="login-password" className="form-label">
                 Password
               </label>
-              <div className="row" style={{ gap: '.4rem' }}>
+              <div className="pw-wrap">
                 <input
+                  ref={pwRef}
                   id="login-password"
                   className="form-control"
                   type={showPw ? 'text' : 'password'}
                   autoComplete="current-password"
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    setError('');
+                    if (fieldErrors.password) setFieldErrors((p) => ({ ...p, password: undefined }));
+                  }}
+                  aria-invalid={Boolean(fieldErrors.password)}
                   required
                 />
                 <button
                   type="button"
-                  className="btn btn-secondary btn-sm"
-                  onClick={() => setShowPw((v) => !v)}
+                  className="pw-toggle"
+                  aria-label={showPw ? 'Hide password' : 'Show password'}
+                  aria-pressed={showPw}
+                  onClick={togglePw}
                 >
-                  {showPw ? 'Hide' : 'Show'}
+                  {showPw ? <EyeOffIcon /> : <EyeIcon />}
                 </button>
               </div>
-            </div>
-            <div id="login-error" className="form-error" role="alert" style={{ minHeight: '1.2rem' }}>
-              {error}
+              {fieldErrors.password && <div className="form-error">{fieldErrors.password}</div>}
             </div>
             <button
               id="login-submit"
               className="btn btn-primary"
-              style={{ width: '100%', marginTop: '.5rem' }}
+              style={{ marginTop: '.5rem' }}
               type="submit"
               disabled={loading}
             >
@@ -131,7 +189,7 @@ export const LoginView: React.FC<{
             </button>
           </form>
 
-          <p className="sub" style={{ textAlign: 'center', marginTop: '1rem' }}>
+          <p className="sub" style={{ textAlign: 'center', marginTop: '1rem', marginBottom: 0 }}>
             New student?{' '}
             <a
               className="link"
