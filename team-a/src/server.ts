@@ -1,5 +1,3 @@
-// Team A: Express server for eligibility rule evaluation, request queues, and slot lease locks.
-// Listens on port 3001 and is called by Team C and Team D.
 import fs from 'node:fs';
 import path from 'node:path';
 import express, { Express, Request } from 'express';

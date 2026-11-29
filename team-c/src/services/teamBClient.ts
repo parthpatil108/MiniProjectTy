@@ -1,5 +1,3 @@
-// Team C (L2 Outbound Client): HTTP client for syncing profiles and requesting rankings from Team B.
-// Checks graph_version for staleness and retries once if Team B is behind.
 import { RankingResult, log } from '../../../shared/src/commonEnvelope';
 
 export class TeamBClient {
@@ -62,6 +60,25 @@ export class TeamBClient {
       }
     } catch (err) {
       log('team-c:teamBClient', 'warn', `Team B drive sync failed for ${id}`, correlationId, err);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async deleteDrive(driveId: string, correlationId: string): Promise<void> {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), this.timeoutMs);
+    try {
+      await fetch(`${this.baseUrl}/internal/v1/profiles/drives/${encodeURIComponent(driveId)}`, {
+        method: 'DELETE',
+        headers: {
+          'X-Correlation-ID': correlationId,
+          'X-API-Version': 'v1',
+        },
+        signal: controller.signal,
+      });
+    } catch (err) {
+      log('team-c:teamBClient', 'warn', `Team B drive delete failed for ${driveId}`, correlationId, err);
     } finally {
       clearTimeout(timer);
     }

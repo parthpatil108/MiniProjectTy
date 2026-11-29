@@ -21,17 +21,17 @@ describe('Team C Integration: Idempotency, Atomic Offer Commit, Compensation, Ve
     app = ctx.app;
     storage = ctx.storage;
     studentToken = signJwt({
-      sub: 'USR-STU-001',
+      sub: 'USR-2403036',
       role: ROLES.STUDENT,
       name: 'Aditya Joshi',
-      email: 'aditya.joshi@campus.edu',
-      student_id: 'STU001',
+      email: '2403036@ritindia.edu',
+      student_id: '2403036',
     });
     tpoToken = signJwt({
       sub: 'USR-TPO-001',
       role: ROLES.FACULTY_TPO,
       name: 'Dr. Meera Kulkarni',
-      email: 'tpo@campus.edu',
+      email: 'tpo@ritindia.edu',
       student_id: null,
     });
   });
@@ -44,7 +44,7 @@ describe('Team C Integration: Idempotency, Atomic Offer Commit, Compensation, Ve
   test('concurrent applications with same Idempotency-Key create 1 record; different body returns IDEMPOTENCY_CONFLICT', async () => {
     jest.spyOn(teamAClient, 'submitEligibilityRequest').mockResolvedValue({ request_id: 'req-1' });
 
-    const body = { student_id: 'STU001', drive_id: 'DRV001', resume_version: 'v1', consent: true };
+    const body = { student_id: '2403036', drive_id: 'DRV001', resume_version: 'v1', consent: true };
     const results = await Promise.all(
       Array.from({ length: 5 }, () =>
         request(app)
@@ -77,7 +77,7 @@ describe('Team C Integration: Idempotency, Atomic Offer Commit, Compensation, Ve
       .post('/api/v1/applications')
       .set('Authorization', `Bearer ${studentToken}`)
       .set('Idempotency-Key', 'idem-offer-1')
-      .send({ student_id: 'STU001', drive_id: 'DRV002', resume_version: 'v1', consent: true });
+      .send({ student_id: '2403036', drive_id: 'DRV002', resume_version: 'v1', consent: true });
     const appId = appRes.body.data.application_id as string;
 
     // Advance state to SELECTED via valid transitions

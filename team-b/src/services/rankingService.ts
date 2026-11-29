@@ -35,6 +35,15 @@ export class RankingService {
     return String(ver);
   }
 
+  deleteDrive(driveId: string): string {
+    const ver = this.graph.deleteDrive(driveId);
+    for (const key of this.cache.keys()) {
+      if (key.startsWith(`${driveId}:`)) this.cache.delete(key);
+    }
+    this.shortlistIndexes.delete(driveId);
+    return String(ver);
+  }
+
   computeRanking(input: {
     drive_id: string;
     graph_version?: string;

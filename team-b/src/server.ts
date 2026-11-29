@@ -1,5 +1,3 @@
-// Team B: Express server for candidate ranking, skill autocomplete, and cohort analytics.
-// Listens on port 3002 and receives profile sync updates from Team C.
 import fs from 'node:fs';
 import path from 'node:path';
 import express, { Express, Request } from 'express';
@@ -75,6 +73,16 @@ export function createTeamBApp(): { app: Express; rankingService: RankingService
       const drive = { ...req.body, drive_id: req.params.id } as Drive;
       const graph_version = rankingService.syncDrive(drive);
       return sendSuccess(res, { synced: true, graph_version }, cid);
+    } catch (err) {
+      return next(err);
+    }
+  });
+
+  app.delete('/internal/v1/profiles/drives/:id', (req, res, next) => {
+    try {
+      const cid = (req as unknown as { correlationId: string }).correlationId;
+      const graph_version = rankingService.deleteDrive(req.params.id);
+      return sendSuccess(res, { deleted: true, graph_version }, cid);
     } catch (err) {
       return next(err);
     }

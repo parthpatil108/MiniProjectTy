@@ -100,6 +100,20 @@ export class UpstreamUnavailableError extends AppError {
   }
 }
 
+export class AccountDisabledError extends AppError {
+  constructor() {
+    super(ERROR_CODES.ACCOUNT_DISABLED, 'This account is disabled. Please contact the placement cell.', [
+      { field: 'status', reason: 'account_disabled' },
+    ]);
+  }
+}
+
+export class DriveClosedError extends AppError {
+  constructor(message = 'This drive is closed and no longer accepts applications.') {
+    super(ERROR_CODES.DRIVE_CLOSED, message, [{ field: 'state', reason: 'drive_closed' }]);
+  }
+}
+
 export function buildErrorEnvelope(
   code: ErrorCode,
   message: string,

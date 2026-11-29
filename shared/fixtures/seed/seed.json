@@ -1,61 +1,43 @@
 {
-  "users": [
+  "staff": [
     {
       "user_id": "USR-TPO-001",
       "role": "Faculty_TPO",
-      "name": "Dr. Meera Kulkarni",
-      "email": "tpo@campus.edu",
-      "password": "tpo-demo-pass",
+      "display_name": "Dr. Meera Kulkarni",
+      "email": "tpo@ritindia.edu",
       "student_id": null
     },
     {
       "user_id": "USR-ADM-001",
       "role": "Placement_Admin",
-      "name": "Vikram Deshpande",
-      "email": "admin@campus.edu",
-      "password": "admin-demo-pass",
+      "display_name": "Vikram Deshpande",
+      "email": "admin@ritindia.edu",
       "student_id": null
-    },
-    {
-      "user_id": "USR-STU-001",
-      "role": "Student",
-      "name": "Aditya Joshi",
-      "email": "aditya.joshi@campus.edu",
-      "password": "student-demo-pass",
-      "student_id": "STU001"
-    },
-    {
-      "user_id": "USR-STU-002",
-      "role": "Student",
-      "name": "Sneha Nair",
-      "email": "sneha.nair@campus.edu",
-      "password": "student-demo-pass",
-      "student_id": "STU002"
     }
   ],
   "students": [
-    { "student_id": "STU001", "name": "Aditya Joshi", "email": "aditya.joshi@campus.edu", "branch": "CSE", "cgpa": 9.52, "backlogs": 0, "attendance": 95, "year": 4, "skills": ["Python", "C++", "Distributed Systems", "PyTorch", "SQL"], "academic_verified": true },
-    { "student_id": "STU002", "name": "Sneha Nair", "email": "sneha.nair@campus.edu", "branch": "CSE", "cgpa": 7.35, "backlogs": 1, "attendance": 76, "year": 4, "skills": ["Java", "Spring", "SQL"], "academic_verified": true },
-    { "student_id": "STU003", "name": "Karan Mehta", "email": "karan.mehta@campus.edu", "branch": "IT", "cgpa": 9.18, "backlogs": 0, "attendance": 92, "year": 4, "skills": ["TypeScript", "React", "Node.js", "PostgreSQL", "Docker"], "academic_verified": true },
-    { "student_id": "STU004", "name": "Riya Sharma", "email": "riya.sharma@campus.edu", "branch": "CSE", "cgpa": 8.84, "backlogs": 0, "attendance": 89, "year": 4, "skills": ["Go", "Kubernetes", "Docker", "Python", "AWS"], "academic_verified": true },
-    { "student_id": "STU005", "name": "Arjun Verma", "email": "arjun.verma@campus.edu", "branch": "ENTC", "cgpa": 8.15, "backlogs": 0, "attendance": 86, "year": 4, "skills": ["Python", "TensorFlow", "Embedded C", "Signal Processing"], "academic_verified": true },
-    { "student_id": "STU006", "name": "Pooja Iyer", "email": "pooja.iyer@campus.edu", "branch": "IT", "cgpa": 7.92, "backlogs": 0, "attendance": 83, "year": 4, "skills": ["Java", "Docker", "Kubernetes", "SQL"], "academic_verified": true },
-    { "student_id": "STU007", "name": "Siddharth Rao", "email": "siddharth.rao@campus.edu", "branch": "CSE", "cgpa": 6.45, "backlogs": 2, "attendance": 71, "year": 4, "skills": ["C++", "DSA"], "academic_verified": true },
-    { "student_id": "STU008", "name": "Nandini Gupta", "email": "nandini.gupta@campus.edu", "branch": "CSE", "cgpa": 8.62, "backlogs": 0, "attendance": 91, "year": 4, "skills": ["Python", "SQL", "Apache Spark", "PyTorch"], "academic_verified": true },
-    { "student_id": "STU009", "name": "Omkar Patil", "email": "omkar.patil@campus.edu", "branch": "MECH", "cgpa": 7.12, "backlogs": 1, "attendance": 79, "year": 4, "skills": ["AutoCAD", "Python", "MATLAB"], "academic_verified": false },
-    { "student_id": "STU010", "name": "Divya Menon", "email": "divya.menon@campus.edu", "branch": "CSE", "cgpa": 9.31, "backlogs": 0, "attendance": 94, "year": 4, "skills": ["Rust", "C++", "Distributed Systems", "Linux"], "academic_verified": true },
-    { "student_id": "STU011", "name": "Harshvardhan Roy", "email": "harsh.roy@campus.edu", "branch": "IT", "cgpa": 8.40, "backlogs": 0, "attendance": 88, "year": 4, "skills": ["TypeScript", "React", "GraphQL", "Node.js"], "academic_verified": true },
-    { "student_id": "STU012", "name": "Anjali Kapoor", "email": "anjali.kapoor@campus.edu", "branch": "ENTC", "cgpa": 7.65, "backlogs": 0, "attendance": 82, "year": 4, "skills": ["Python", "Verilog", "Embedded C"], "academic_verified": true },
-    { "student_id": "STU013", "name": "Pranav Kulkarni", "email": "pranav.kulkarni@campus.edu", "branch": "CSE", "cgpa": 8.95, "backlogs": 0, "attendance": 90, "year": 4, "skills": ["Java", "Kafka", "Distributed Systems", "AWS"], "academic_verified": true },
-    { "student_id": "STU014", "name": "Meghna Chatterjee", "email": "meghna.chatterjee@campus.edu", "branch": "IT", "cgpa": 6.85, "backlogs": 1, "attendance": 74, "year": 4, "skills": ["HTML", "CSS", "JavaScript"], "academic_verified": true },
-    { "student_id": "STU015", "name": "Raghavendra Bhat", "email": "raghav.bhat@campus.edu", "branch": "CSE", "cgpa": 9.05, "backlogs": 0, "attendance": 93, "year": 4, "skills": ["Python", "PyTorch", "CUDA", "C++"], "academic_verified": true },
-    { "student_id": "STU016", "name": "Tanaya Gokhale", "email": "tanaya.gokhale@campus.edu", "branch": "ELECTRICAL", "cgpa": 7.80, "backlogs": 0, "attendance": 85, "year": 4, "skills": ["MATLAB", "Python", "PLC"], "academic_verified": true },
-    { "student_id": "STU017", "name": "Yashwant Sinha", "email": "yashwant.sinha@campus.edu", "branch": "CSE", "cgpa": 7.50, "backlogs": 0, "attendance": 80, "year": 4, "skills": ["Java", "Spring", "SQL", "Docker"], "academic_verified": true },
-    { "student_id": "STU018", "name": "Kavya Krishnan", "email": "kavya.krishnan@campus.edu", "branch": "IT", "cgpa": 8.75, "backlogs": 0, "attendance": 91, "year": 4, "skills": ["Go", "Python", "Kubernetes", "SQL"], "academic_verified": true },
-    { "student_id": "STU019", "name": "Nikhil Bansal", "email": "nikhil.bansal@campus.edu", "branch": "CSE", "cgpa": 6.95, "backlogs": 2, "attendance": 72, "year": 4, "skills": ["Python", "Flask"], "academic_verified": false },
-    { "student_id": "STU020", "name": "Shruti Hegde", "email": "shruti.hegde@campus.edu", "branch": "ENTC", "cgpa": 8.55, "backlogs": 0, "attendance": 87, "year": 4, "skills": ["C++", "Python", "TensorFlow", "Linux"], "academic_verified": true },
-    { "student_id": "STU021", "name": "Varun Malhotra", "email": "varun.malhotra@campus.edu", "branch": "CSE", "cgpa": 9.65, "backlogs": 0, "attendance": 96, "year": 4, "skills": ["C++", "Rust", "Distributed Systems", "CUDA"], "academic_verified": true },
-    { "student_id": "STU022", "name": "Ishita Bose", "email": "ishita.bose@campus.edu", "branch": "IT", "cgpa": 7.25, "backlogs": 0, "attendance": 78, "year": 4, "skills": ["JavaScript", "React", "SQL"], "academic_verified": true }
+    { "student_id": "2403036", "name": "Aditya Joshi", "email": "2403036@ritindia.edu", "branch": "CSE", "cgpa": 9.52, "backlogs": 0, "attendance": 95, "year": 4, "skills": ["Python", "C++", "Distributed Systems", "PyTorch", "SQL"], "academic_verified": true },
+    { "student_id": "2403033", "name": "Sneha Nair", "email": "2403033@ritindia.edu", "branch": "CSE", "cgpa": 7.35, "backlogs": 1, "attendance": 76, "year": 4, "skills": ["Java", "Spring", "SQL"], "academic_verified": true },
+    { "student_id": "2403001", "name": "Karan Mehta", "email": "2403001@ritindia.edu", "branch": "IT", "cgpa": 9.18, "backlogs": 0, "attendance": 92, "year": 4, "skills": ["TypeScript", "React", "Node.js", "PostgreSQL", "Docker"], "academic_verified": true },
+    { "student_id": "2403002", "name": "Riya Sharma", "email": "2403002@ritindia.edu", "branch": "CSE", "cgpa": 8.84, "backlogs": 0, "attendance": 89, "year": 4, "skills": ["Go", "Kubernetes", "Docker", "Python", "AWS"], "academic_verified": true },
+    { "student_id": "2403003", "name": "Arjun Verma", "email": "2403003@ritindia.edu", "branch": "ENTC", "cgpa": 8.15, "backlogs": 0, "attendance": 86, "year": 4, "skills": ["Python", "TensorFlow", "Embedded C", "Signal Processing"], "academic_verified": true },
+    { "student_id": "2403004", "name": "Pooja Iyer", "email": "2403004@ritindia.edu", "branch": "IT", "cgpa": 7.92, "backlogs": 0, "attendance": 83, "year": 4, "skills": ["Java", "Docker", "Kubernetes", "SQL"], "academic_verified": true },
+    { "student_id": "2403005", "name": "Siddharth Rao", "email": "2403005@ritindia.edu", "branch": "CSE", "cgpa": 6.45, "backlogs": 2, "attendance": 71, "year": 4, "skills": ["C++", "DSA"], "academic_verified": true },
+    { "student_id": "2403006", "name": "Nandini Gupta", "email": "2403006@ritindia.edu", "branch": "CSE", "cgpa": 8.62, "backlogs": 0, "attendance": 91, "year": 4, "skills": ["Python", "SQL", "Apache Spark", "PyTorch"], "academic_verified": true },
+    { "student_id": "2403007", "name": "Omkar Patil", "email": "2403007@ritindia.edu", "branch": "MECH", "cgpa": 7.12, "backlogs": 1, "attendance": 79, "year": 4, "skills": ["AutoCAD", "Python", "MATLAB"], "academic_verified": false },
+    { "student_id": "2403008", "name": "Divya Menon", "email": "2403008@ritindia.edu", "branch": "CSE", "cgpa": 9.31, "backlogs": 0, "attendance": 94, "year": 4, "skills": ["Rust", "C++", "Distributed Systems", "Linux"], "academic_verified": true },
+    { "student_id": "2403009", "name": "Harshvardhan Roy", "email": "2403009@ritindia.edu", "branch": "IT", "cgpa": 8.40, "backlogs": 0, "attendance": 88, "year": 4, "skills": ["TypeScript", "React", "GraphQL", "Node.js"], "academic_verified": true },
+    { "student_id": "2403010", "name": "Anjali Kapoor", "email": "2403010@ritindia.edu", "branch": "ENTC", "cgpa": 7.65, "backlogs": 0, "attendance": 82, "year": 4, "skills": ["Python", "Verilog", "Embedded C"], "academic_verified": true },
+    { "student_id": "2403011", "name": "Pranav Kulkarni", "email": "2403011@ritindia.edu", "branch": "CSE", "cgpa": 8.95, "backlogs": 0, "attendance": 90, "year": 4, "skills": ["Java", "Kafka", "Distributed Systems", "AWS"], "academic_verified": true },
+    { "student_id": "2403012", "name": "Meghna Chatterjee", "email": "2403012@ritindia.edu", "branch": "IT", "cgpa": 6.85, "backlogs": 1, "attendance": 74, "year": 4, "skills": ["HTML", "CSS", "JavaScript"], "academic_verified": true },
+    { "student_id": "2403013", "name": "Raghavendra Bhat", "email": "2403013@ritindia.edu", "branch": "CSE", "cgpa": 9.05, "backlogs": 0, "attendance": 93, "year": 4, "skills": ["Python", "PyTorch", "CUDA", "C++"], "academic_verified": true },
+    { "student_id": "2403014", "name": "Tanaya Gokhale", "email": "2403014@ritindia.edu", "branch": "ELECTRICAL", "cgpa": 7.80, "backlogs": 0, "attendance": 85, "year": 4, "skills": ["MATLAB", "Python", "PLC"], "academic_verified": true },
+    { "student_id": "2403015", "name": "Yashwant Sinha", "email": "2403015@ritindia.edu", "branch": "CSE", "cgpa": 7.50, "backlogs": 0, "attendance": 80, "year": 4, "skills": ["Java", "Spring", "SQL", "Docker"], "academic_verified": true },
+    { "student_id": "2403016", "name": "Kavya Krishnan", "email": "2403016@ritindia.edu", "branch": "IT", "cgpa": 8.75, "backlogs": 0, "attendance": 91, "year": 4, "skills": ["Go", "Python", "Kubernetes", "SQL"], "academic_verified": true },
+    { "student_id": "2403017", "name": "Nikhil Bansal", "email": "2403017@ritindia.edu", "branch": "CSE", "cgpa": 6.95, "backlogs": 2, "attendance": 72, "year": 4, "skills": ["Python", "Flask"], "academic_verified": false },
+    { "student_id": "2403018", "name": "Shruti Hegde", "email": "2403018@ritindia.edu", "branch": "ENTC", "cgpa": 8.55, "backlogs": 0, "attendance": 87, "year": 4, "skills": ["C++", "Python", "TensorFlow", "Linux"], "academic_verified": true },
+    { "student_id": "2403019", "name": "Varun Malhotra", "email": "2403019@ritindia.edu", "branch": "CSE", "cgpa": 9.65, "backlogs": 0, "attendance": 96, "year": 4, "skills": ["C++", "Rust", "Distributed Systems", "CUDA"], "academic_verified": true },
+    { "student_id": "2403020", "name": "Ishita Bose", "email": "2403020@ritindia.edu", "branch": "IT", "cgpa": 7.25, "backlogs": 0, "attendance": 78, "year": 4, "skills": ["JavaScript", "React", "SQL"], "academic_verified": true }
   ],
   "drives": [
     {
@@ -69,6 +51,7 @@
         "min_attendance": 85,
         "required_skill_tags": ["C++", "Distributed Systems"]
       },
+      "criteria_version": 1,
       "seats": 2,
       "package": "24 LPA",
       "location": "Bengaluru",
@@ -88,6 +71,7 @@
         "min_attendance": 80,
         "required_skill_tags": ["Python", "SQL"]
       },
+      "criteria_version": 1,
       "seats": 1,
       "package": "28 LPA",
       "location": "Mumbai",
@@ -107,6 +91,7 @@
         "min_attendance": 80,
         "required_skill_tags": ["Docker", "Kubernetes"]
       },
+      "criteria_version": 1,
       "seats": 4,
       "package": "16 LPA",
       "location": "Pune",
@@ -126,6 +111,7 @@
         "min_attendance": 75,
         "required_skill_tags": ["Python", "TensorFlow"]
       },
+      "criteria_version": 1,
       "seats": 3,
       "package": "18 LPA",
       "location": "Hyderabad",
@@ -145,6 +131,7 @@
         "min_attendance": 75,
         "required_skill_tags": ["Java", "SQL"]
       },
+      "criteria_version": 1,
       "seats": 6,
       "package": "11 LPA",
       "location": "Pune",
@@ -164,12 +151,13 @@
         "min_attendance": 75,
         "required_skill_tags": ["Python"]
       },
+      "criteria_version": 1,
       "seats": 2,
       "package": "12 LPA",
       "location": "Chennai",
       "deadline": "2027-01-18T18:00:00.000Z",
       "description": "Control loops, sensor fusion, and simulation tooling.",
-      "state": "DRAFT",
+      "state": "OPEN",
       "version": 1
     }
   ],

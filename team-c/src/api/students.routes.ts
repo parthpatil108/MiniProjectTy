@@ -2,6 +2,7 @@
 // Delegates persistence and Team B sync to MasterDataService (L2).
 import { Router } from 'express';
 import { ROLES } from '../../../shared/src/commonEnvelope';
+import { ForbiddenError } from '../../../shared/src/errorEnvelope';
 import { sendSuccess } from '../../../shared/src/responseEnvelope';
 import { MasterDataService } from '../services/masterDataService';
 import { AuthenticatedRequest, requireAuth, requireRole } from './middleware/auth';
@@ -55,6 +56,9 @@ export function createStudentsRouter(masterData: MasterDataService): Router {
   router.patch('/api/v1/students/:id', requireAuth, async (req, res, next) => {
     try {
       const r = req as AuthenticatedRequest;
+      if (r.user?.role === ROLES.STUDENT && r.user.student_id !== req.params.id) {
+        return next(new ForbiddenError('Students can only update their own profile.'));
+      }
       const expectedVersion = req.body.expectedVersion !== undefined ? Number(req.body.expectedVersion) : undefined;
       const updated = await masterData.updateStudent(
         req.params.id,

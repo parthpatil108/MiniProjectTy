@@ -62,6 +62,92 @@ export function createDrivesRouter(masterData: MasterDataService): Router {
     },
   );
 
+  router.patch(
+    '/api/v1/drives/:id',
+    requireAuth,
+    requireRole(ROLES.FACULTY_TPO, ROLES.PLACEMENT_ADMIN),
+    async (req, res, next) => {
+      try {
+        const r = req as AuthenticatedRequest;
+        const expectedVersion =
+          req.body.expectedVersion !== undefined ? Number(req.body.expectedVersion) : undefined;
+        const patch = { ...req.body };
+        delete patch.expectedVersion;
+        const drive = await masterData.updateDrive(
+          req.params.id,
+          patch,
+          expectedVersion,
+          r.user?.sub || 'api',
+          r.correlationId,
+        );
+        return sendSuccess(res, { drive }, r.correlationId);
+      } catch (err) {
+        return next(err);
+      }
+    },
+  );
+
+  router.post(
+    '/api/v1/drives/:id/close',
+    requireAuth,
+    requireRole(ROLES.FACULTY_TPO, ROLES.PLACEMENT_ADMIN),
+    async (req, res, next) => {
+      try {
+        const r = req as AuthenticatedRequest;
+        const expectedVersion =
+          req.body?.expectedVersion !== undefined ? Number(req.body.expectedVersion) : undefined;
+        const drive = await masterData.updateDrive(
+          req.params.id,
+          { state: 'CLOSED' },
+          expectedVersion,
+          r.user?.sub || 'api',
+          r.correlationId,
+        );
+        return sendSuccess(res, { drive }, r.correlationId);
+      } catch (err) {
+        return next(err);
+      }
+    },
+  );
+
+  router.post(
+    '/api/v1/drives/:id/reopen',
+    requireAuth,
+    requireRole(ROLES.FACULTY_TPO, ROLES.PLACEMENT_ADMIN),
+    async (req, res, next) => {
+      try {
+        const r = req as AuthenticatedRequest;
+        const expectedVersion =
+          req.body?.expectedVersion !== undefined ? Number(req.body.expectedVersion) : undefined;
+        const drive = await masterData.updateDrive(
+          req.params.id,
+          { state: 'OPEN' },
+          expectedVersion,
+          r.user?.sub || 'api',
+          r.correlationId,
+        );
+        return sendSuccess(res, { drive }, r.correlationId);
+      } catch (err) {
+        return next(err);
+      }
+    },
+  );
+
+  router.delete(
+    '/api/v1/drives/:id',
+    requireAuth,
+    requireRole(ROLES.FACULTY_TPO, ROLES.PLACEMENT_ADMIN),
+    async (req, res, next) => {
+      try {
+        const r = req as AuthenticatedRequest;
+        await masterData.deleteDrive(req.params.id, r.user?.sub || 'api', r.correlationId);
+        return sendSuccess(res, { deleted: true }, r.correlationId);
+      } catch (err) {
+        return next(err);
+      }
+    },
+  );
+
   router.patch('/internal/v1/drives/:id', optionalAuth, async (req, res, next) => {
     try {
       const r = req as AuthenticatedRequest;

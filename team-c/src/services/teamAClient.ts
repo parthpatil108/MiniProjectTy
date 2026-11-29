@@ -1,5 +1,3 @@
-// Team C (L2 Outbound Client): HTTP client for calling Team A eligibility and lock-release APIs.
-// Propagates X-Correlation-ID and Authorization headers on every call.
 import { EligibilityDecision, log } from '../../../shared/src/commonEnvelope';
 
 export class TeamAClient {

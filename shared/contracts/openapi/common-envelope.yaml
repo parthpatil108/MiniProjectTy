@@ -43,6 +43,8 @@ components:
         - LOCK_TIMEOUT
         - RATE_LIMITED
         - UPSTREAM_UNAVAILABLE
+        - ACCOUNT_DISABLED
+        - DRIVE_CLOSED
         - INTERNAL_ERROR
     ApplicationState:
       type: string
@@ -120,6 +122,7 @@ components:
           type: string
         student_id:
           type: string
+          pattern: '^[0-9]{7}$'
         drive_id:
           type: string
         resume_version:
@@ -188,10 +191,12 @@ components:
       properties:
         student_id:
           type: string
+          pattern: '^[0-9]{7}$'
         name:
           type: string
         email:
           type: string
+          pattern: '^[0-9]{7}@ritindia\.edu$'
         branch:
           type: string
         cgpa:

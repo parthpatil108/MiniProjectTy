@@ -4,6 +4,10 @@ import { v4 as uuidv4, validate as uuidValidate } from 'uuid';
 
 export const API_VERSION = 'v1';
 
+export const STUDENT_ID_REGEX = /^[0-9]{7}$/;
+export const STUDENT_EMAIL_REGEX = /^[0-9]{7}@ritindia\.edu$/;
+export const ALLOWED_BRANCHES = ['CSE', 'IT', 'ENTC', 'MECH', 'ELECTRICAL'] as const;
+
 export const ROLES = {
   STUDENT: 'Student',
   FACULTY_TPO: 'Faculty_TPO',
@@ -79,6 +83,8 @@ export const ERROR_CODES = {
   LOCK_TIMEOUT: 'LOCK_TIMEOUT',
   RATE_LIMITED: 'RATE_LIMITED',
   UPSTREAM_UNAVAILABLE: 'UPSTREAM_UNAVAILABLE',
+  ACCOUNT_DISABLED: 'ACCOUNT_DISABLED',
+  DRIVE_CLOSED: 'DRIVE_CLOSED',
   INTERNAL_ERROR: 'INTERNAL_ERROR',
 } as const;
 
@@ -97,6 +103,8 @@ export const ERROR_HTTP_STATUS: Record<ErrorCode, number> = {
   LOCK_TIMEOUT: 423,
   RATE_LIMITED: 429,
   UPSTREAM_UNAVAILABLE: 502,
+  ACCOUNT_DISABLED: 403,
+  DRIVE_CLOSED: 409,
   INTERNAL_ERROR: 500,
 };
 
@@ -157,6 +165,7 @@ export interface Drive {
   company: string;
   title?: string;
   criteria: DriveCriteria;
+  criteria_version?: number;
   seats: number;
   seats_total?: number;
   package: string;
@@ -167,6 +176,16 @@ export interface Drive {
   version: number;
   created_at?: string;
   updated_at?: string;
+}
+
+export interface UserAccount {
+  user_id: string;
+  email: string;
+  role: UserRole;
+  student_id: string | null;
+  display_name: string;
+  status: 'ACTIVE' | 'DISABLED';
+  created_at: string;
 }
 
 export interface Application {

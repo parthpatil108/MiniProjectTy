@@ -19,7 +19,7 @@ describe('Team C Contract: Audit, Reports & Recovery Verify', () => {
       sub: 'USR-ADM-001',
       role: ROLES.PLACEMENT_ADMIN,
       name: 'Vikram Deshpande',
-      email: 'admin@campus.edu',
+      email: 'admin@ritindia.edu',
       student_id: null,
     });
   });

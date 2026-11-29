@@ -6,8 +6,10 @@ import {
   APPLICATION_STATES,
   EligibilityDecision,
   RankingResult,
+  STUDENT_ID_REGEX,
 } from '../../../shared/src/commonEnvelope';
 import {
+  DriveClosedError,
   IdempotencyConflictError,
   NotFoundError,
   StateConflictError,
@@ -55,6 +57,11 @@ export class ApplicationService {
         { field: 'consent', reason: 'validation_failed' },
       ]);
     }
+    if (!STUDENT_ID_REGEX.test(input.student_id)) {
+      throw new ValidationError('Student ID must be a 7-digit number.', [
+        { field: 'student_id', reason: 'invalid_format' },
+      ]);
+    }
 
     const bodyHash = this._hashBody(input);
     const existing = this.txnManager.findByIdempotencyKey(idempotencyKey);
@@ -78,6 +85,9 @@ export class ApplicationService {
       if (!student) throw new NotFoundError('Student', input.student_id);
       const drive = await txn.read('drives', input.drive_id);
       if (!drive) throw new NotFoundError('Drive', input.drive_id);
+      if (drive.state === 'CLOSED') {
+        throw new DriveClosedError();
+      }
       if (drive.state !== 'OPEN') {
         throw new StateConflictError(String(drive.state), 'APPLIED');
       }

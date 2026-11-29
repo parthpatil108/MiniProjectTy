@@ -33,6 +33,14 @@ export class VersionedSkillGraph {
     return this.version;
   }
 
+  deleteDrive(driveId: string): number {
+    this.drives.delete(driveId);
+    this.adjList.delete(driveId);
+    this.version++;
+    this._rebuildMatrix();
+    return this.version;
+  }
+
   getStudents(): StudentProfile[] {
     return Array.from(this.students.values());
   }

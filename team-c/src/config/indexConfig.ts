@@ -6,6 +6,10 @@ export interface TableIndexDeclaration {
 }
 
 export const INDEX_CONFIG: Record<string, TableIndexDeclaration> = {
+  users: {
+    hash: ['email', 'user_id', 'student_id'],
+    bplustree: [],
+  },
   applications: {
     hash: ['application_id', 'idempotency_key'],
     bplustree: ['drive_id', 'created_at'],

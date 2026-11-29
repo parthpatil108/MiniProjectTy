@@ -1,7 +1,12 @@
 // Team C (L2 Service): Manages student and drive CRUD inside transactions.
 // Pushes best-effort profile updates to Team B after each commit.
 import { v4 as uuidv4 } from 'uuid';
-import { NotFoundError, ValidationError } from '../../../shared/src/errorEnvelope';
+import {
+  ALLOWED_BRANCHES,
+  ERROR_CODES,
+  STUDENT_ID_REGEX,
+} from '../../../shared/src/commonEnvelope';
+import { AppError, NotFoundError, ValidationError } from '../../../shared/src/errorEnvelope';
 import { QueryProcessor } from '../storage/queryProcessor';
 import { DbRecord } from '../storage/recordFormat';
 import { TransactionManager } from '../txn/transactionManager';
@@ -44,7 +49,7 @@ export class MasterDataService {
         {
           student_id: studentId,
           name: input.name,
-          email: input.email || `${studentId.toLowerCase()}@campus.edu`,
+          email: input.email || `${studentId}@ritindia.edu`,
           branch: input.branch,
           cgpa: input.cgpa,
           backlogs: Number(input.backlogs ?? 0),
@@ -79,10 +84,35 @@ export class MasterDataService {
     correlationId: string,
     expectedVersion?: number,
   ): Promise<DbRecord> {
+    if (!STUDENT_ID_REGEX.test(studentId)) {
+      throw new ValidationError('Student ID must be a 7-digit number.');
+    }
+    const cleanPatch: Record<string, unknown> = {};
+    if (patch.branch !== undefined) {
+      if (!ALLOWED_BRANCHES.includes(String(patch.branch) as (typeof ALLOWED_BRANCHES)[number])) {
+        throw new ValidationError('Invalid engineering branch.');
+      }
+      cleanPatch.branch = String(patch.branch);
+    }
+    if (patch.cgpa !== undefined) {
+      const c = Number(patch.cgpa);
+      if (Number.isNaN(c) || c < 0 || c > 10) throw new ValidationError('CGPA must be 0.00 to 10.00.');
+      cleanPatch.cgpa = c;
+    }
+    if (patch.backlogs !== undefined) {
+      const b = Number(patch.backlogs);
+      if (!Number.isInteger(b) || b < 0) throw new ValidationError('Backlogs must be 0 or more.');
+      cleanPatch.backlogs = b;
+    }
+    if (patch.skills !== undefined) {
+      if (!Array.isArray(patch.skills)) throw new ValidationError('Skills must be a list.');
+      cleanPatch.skills = patch.skills.map((s) => String(s).trim()).filter(Boolean);
+    }
+
     const updated = await this.txnManager.run(async (txn) => {
       const before = await txn.readForUpdate('students', studentId);
       if (!before) throw new NotFoundError('Student', studentId);
-      const next = await txn.write('students', studentId, patch, expectedVersion);
+      const next = await txn.write('students', studentId, cleanPatch, expectedVersion);
       txn.stageAudit({
         actor,
         action: 'STUDENT_UPDATED',
@@ -116,29 +146,68 @@ export class MasterDataService {
     return res.rows[0];
   }
 
+  private _validateCriteria(raw: Record<string, unknown>) {
+    const minCgpa = Number(raw.min_cgpa ?? 0);
+    const maxBacklogs = Number(raw.max_backlogs ?? 0);
+    const minAttendance = Number(raw.min_attendance ?? 75);
+    const branches = Array.isArray(raw.allowed_branches)
+      ? raw.allowed_branches.map((b) => String(b).trim()).filter(Boolean)
+      : [];
+    const skills = Array.isArray(raw.required_skill_tags)
+      ? raw.required_skill_tags.map((s) => String(s).trim()).filter(Boolean)
+      : [];
+    if (Number.isNaN(minCgpa) || minCgpa < 0 || minCgpa > 10) {
+      throw new ValidationError('Minimum CGPA must be between 0 and 10.');
+    }
+    if (!Number.isInteger(maxBacklogs) || maxBacklogs < 0) {
+      throw new ValidationError('Maximum backlogs must be 0 or more.');
+    }
+    if (branches.length === 0) {
+      throw new ValidationError('Select at least one allowed branch.');
+    }
+    return {
+      min_cgpa: minCgpa,
+      max_backlogs: maxBacklogs,
+      allowed_branches: branches,
+      min_attendance: minAttendance,
+      required_skill_tags: skills,
+    };
+  }
+
   async createDrive(
     input: Record<string, unknown>,
     actor: string,
     correlationId: string,
   ): Promise<DbRecord> {
     if (!input.company || !input.criteria || typeof input.seats !== 'number') {
-      throw new ValidationError('company, criteria, and numeric seats are required');
+      throw new ValidationError('Company, eligibility criteria, and seats are required.');
     }
+    if (!Number.isInteger(input.seats) || input.seats < 1) {
+      throw new ValidationError('Seats must be at least 1.');
+    }
+    if (input.deadline) {
+      const dl = new Date(String(input.deadline)).getTime();
+      if (Number.isNaN(dl) || dl < Date.now() - 60000) {
+        throw new ValidationError('Application deadline cannot be in the past.');
+      }
+    }
+    const criteria = this._validateCriteria(input.criteria as Record<string, unknown>);
     const driveId = String(input.drive_id || `DRV-${uuidv4().slice(0, 8).toUpperCase()}`);
     const created = await this.txnManager.run(async (txn) => {
       const rec = await txn.insert(
         'drives',
         {
           drive_id: driveId,
-          company: input.company,
-          title: input.title || `${input.company} Campus Drive`,
-          criteria: input.criteria,
+          company: String(input.company).trim(),
+          title: String(input.title || `${input.company} Campus Drive`).trim(),
+          criteria,
+          criteria_version: 1,
           seats: input.seats,
           seats_total: input.seats,
-          package: String(input.package || '10 LPA'),
-          location: input.location || 'Bengaluru',
+          package: String(input.package || '10 LPA').trim(),
+          location: String(input.location || 'Bengaluru').trim(),
           deadline: input.deadline || new Date(Date.now() + 30 * 86400000).toISOString(),
-          description: input.description || '',
+          description: String(input.description || '').trim(),
           state: input.state || 'OPEN',
           version: 1,
         },
@@ -171,10 +240,35 @@ export class MasterDataService {
     const updated = await this.txnManager.run(async (txn) => {
       const before = await txn.readForUpdate('drives', driveId);
       if (!before) throw new NotFoundError('Drive', driveId);
+
+      const cleanPatch: Record<string, unknown> = { ...patch };
+      if (cleanPatch.seats !== undefined) {
+        const nextSeats = Number(cleanPatch.seats);
+        if (!Number.isInteger(nextSeats) || nextSeats < 0) {
+          throw new ValidationError('Seats must be 0 or more.');
+        }
+        const driveApps = this.queryProcessor.find('applications', { filter: { drive_id: driveId } }).rows;
+        const issuedOffers = driveApps.filter((a) => a.state === 'OFFER_ISSUED').length;
+        if (nextSeats < issuedOffers) {
+          throw new ValidationError(
+            `Seats cannot be lower than the ${issuedOffers} offer(s) already issued.`,
+          );
+        }
+        cleanPatch.seats = nextSeats;
+        cleanPatch.seats_total = Math.max(Number(before.seats_total || nextSeats), nextSeats);
+      }
+
+      if (cleanPatch.criteria) {
+        cleanPatch.criteria = this._validateCriteria(cleanPatch.criteria as Record<string, unknown>);
+        if (JSON.stringify(cleanPatch.criteria) !== JSON.stringify(before.criteria)) {
+          cleanPatch.criteria_version = Number(before.criteria_version || 1) + 1;
+        }
+      }
+
       const next = await txn.write(
         'drives',
         driveId,
-        { ...patch, version: before._version + 1 },
+        { ...cleanPatch, version: before._version + 1 },
         expectedVersion,
       );
       txn.stageAudit({
@@ -192,5 +286,33 @@ export class MasterDataService {
     });
     await teamBClient.syncDrive(updated, correlationId);
     return updated;
+  }
+
+  async deleteDrive(driveId: string, actor: string, correlationId: string): Promise<void> {
+    await this.txnManager.run(async (txn) => {
+      const before = await txn.readForUpdate('drives', driveId);
+      if (!before) throw new NotFoundError('Drive', driveId);
+      const apps = this.queryProcessor.find('applications', { filter: { drive_id: driveId } }).rows;
+      if (apps.length > 0) {
+        throw new AppError(
+          ERROR_CODES.STATE_CONFLICT,
+          'This drive has applications and cannot be deleted. Close the drive instead.',
+          [{ field: 'drive_id', reason: 'has_applications' }],
+        );
+      }
+      await txn.delete('drives', driveId);
+      txn.stageAudit({
+        actor,
+        action: 'DRIVE_DELETED',
+        before,
+        after: null,
+        correlation_id: correlationId,
+        source_service: 'team-c',
+        timestamp: new Date().toISOString(),
+        entity_table: 'drives',
+        entity_id: driveId,
+      });
+    });
+    await teamBClient.deleteDrive(driveId, correlationId);
   }
 }

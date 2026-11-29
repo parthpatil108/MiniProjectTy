@@ -14,12 +14,14 @@ import { correlationIdMiddleware, CorrelatedRequest } from './src/api/middleware
 import { createOffersRouter } from './src/api/offers.routes';
 import { createReportsRouter } from './src/api/reports.routes';
 import { createStudentsRouter } from './src/api/students.routes';
+import { createUsersRouter } from './src/api/users.routes';
 import { LockManager } from './src/concurrency/lockManager';
 import { ApplicationService } from './src/services/applicationService';
 import { AuditService } from './src/services/auditService';
 import { MasterDataService } from './src/services/masterDataService';
 import { OfferCommitService } from './src/services/offerCommitService';
 import { OutboxPublisher } from './src/services/outboxPublisher';
+import { UserService } from './src/services/userService';
 import { QueryProcessor } from './src/storage/queryProcessor';
 import { StorageManager } from './src/storage/storageManager';
 import { TransactionManager } from './src/txn/transactionManager';
@@ -44,6 +46,7 @@ export function createTeamCApp(dataDir = path.resolve(__dirname, 'data')): TeamC
   const offerService = new OfferCommitService(txnManager);
   const auditService = new AuditService(storage);
   const outboxPublisher = new OutboxPublisher(storage);
+  const userService = new UserService(storage, txnManager, queryProcessor);
 
   const app = express();
   app.use(express.json());
@@ -60,6 +63,7 @@ export function createTeamCApp(dataDir = path.resolve(__dirname, 'data')): TeamC
   });
 
   app.use(createStudentsRouter(masterData));
+  app.use(createUsersRouter(userService));
   app.use(createDrivesRouter(masterData));
   app.use(createApplicationsRouter(appService));
   app.use(createOffersRouter(offerService));
@@ -75,7 +79,8 @@ async function start() {
   const shouldSeed =
     process.env.AUTO_SEED !== 'false' &&
     (!fs.existsSync(path.join(dataDir, 'students.json')) ||
-      !fs.existsSync(path.join(dataDir, 'drives.json')));
+      !fs.existsSync(path.join(dataDir, 'drives.json')) ||
+      !fs.existsSync(path.join(dataDir, 'users.json')));
 
   if (shouldSeed) {
     await seedDatabase(dataDir);

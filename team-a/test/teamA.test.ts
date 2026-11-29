@@ -31,9 +31,9 @@ describe('Team A — Eligibility, Queues & Slot Locks', () => {
 
   test('rule-chaining strategies evaluate student eligibility consistently', () => {
     const student = {
-      student_id: 'STU001',
+      student_id: '2403036',
       name: 'Aditya',
-      email: 'a@campus.edu',
+      email: '2403036@ritindia.edu',
       branch: 'CSE',
       cgpa: 9.2,
       backlogs: 0,
@@ -63,7 +63,7 @@ describe('Team A — Eligibility, Queues & Slot Locks', () => {
     const r1 = await request(app).post('/api/v1/eligibility/requests').send({
       request_id: 'REQ-DEDUPE-1',
       application_id: 'APP-1',
-      student_id: 'STU001',
+      student_id: '2403036',
       drive_id: 'DRV001',
     });
     expect(r1.status).toBe(202);
@@ -73,7 +73,7 @@ describe('Team A — Eligibility, Queues & Slot Locks', () => {
     const r2 = await request(app).post('/api/v1/eligibility/requests').send({
       request_id: 'REQ-DEDUPE-1',
       application_id: 'APP-1',
-      student_id: 'STU001',
+      student_id: '2403036',
       drive_id: 'DRV001',
     });
     expect(r2.status).toBe(202);

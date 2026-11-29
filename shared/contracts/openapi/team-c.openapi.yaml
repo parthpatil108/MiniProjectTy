@@ -29,13 +29,59 @@ paths:
           required: true
           schema:
             type: string
+            pattern: '^[0-9]{7}$'
       responses:
         '200':
           description: Student detail
         '404':
           description: Not found
     patch:
-      summary: Update student profile
+      summary: Update student profile (Student can only update own profile)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[0-9]{7}$'
+      responses:
+        '200':
+          description: Updated student
+        '403':
+          description: Forbidden
+  /api/v1/users/register:
+    post:
+      summary: Register a new Student account and student profile atomically (requires Idempotency-Key)
+      parameters:
+        - $ref: './common-envelope.yaml#/components/parameters/IdempotencyKey'
+      responses:
+        '201':
+          description: User and student profile created
+        '400':
+          description: Validation error
+        '409':
+          description: Duplicate email or student ID
+  /internal/v1/users/verify:
+    post:
+      summary: Verify email and password credentials using scrypt
+      responses:
+        '200':
+          description: Credentials verified
+        '401':
+          description: Invalid credentials
+        '403':
+          description: Account disabled (ACCOUNT_DISABLED)
+  /api/v1/users:
+    get:
+      summary: List user accounts (Placement_Admin only, excludes password hash and salt)
+      responses:
+        '200':
+          description: User list
+        '403':
+          description: Forbidden
+  /api/v1/users/{id}/status:
+    patch:
+      summary: Set user account status ACTIVE or DISABLED (Placement_Admin only)
       parameters:
         - name: id
           in: path
@@ -44,7 +90,11 @@ paths:
             type: string
       responses:
         '200':
-          description: Updated student
+          description: User status updated
+        '403':
+          description: Forbidden
+        '404':
+          description: User not found
   /api/v1/drives:
     get:
       summary: List drives
@@ -56,6 +106,57 @@ paths:
       responses:
         '201':
           description: Drive created
+  /api/v1/drives/{id}:
+    patch:
+      summary: Update drive details, criteria, or seats (Faculty_TPO or Placement_Admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Drive updated (increments criteria_version when criteria change)
+        '409':
+          description: Version mismatch or seats below issued offers
+    delete:
+      summary: Delete a drive with no active applications (Faculty_TPO or Placement_Admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Drive deleted
+        '409':
+          description: Cannot delete drive with existing applications
+  /api/v1/drives/{id}/close:
+    post:
+      summary: Close a drive to new applications (Faculty_TPO or Placement_Admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Drive closed
+  /api/v1/drives/{id}/reopen:
+    post:
+      summary: Reopen a closed drive (Faculty_TPO or Placement_Admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Drive reopened
   /api/v1/drives/{id}/criteria:
     get:
       summary: Get drive eligibility criteria
