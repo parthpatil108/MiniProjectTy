@@ -1,0 +1,56 @@
+services:
+  - type: web
+    name: placement-team-a
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npx tsx team-a/src/server.ts
+    healthCheckPath: /healthz
+    envVars:
+      - key: TEAM_A_PORT
+        value: 10000
+
+  - type: web
+    name: placement-team-b
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npx tsx team-b/src/server.ts
+    healthCheckPath: /healthz
+    envVars:
+      - key: TEAM_B_PORT
+        value: 10000
+
+  - type: web
+    name: placement-team-c
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npx tsx team-c/server.ts
+    healthCheckPath: /healthz
+    envVars:
+      - key: TEAM_C_PORT
+        value: 10000
+      - key: AUTO_SEED
+        value: true
+      - key: TEAM_A_URL
+        value: https://placement-team-a.onrender.com
+      - key: TEAM_B_URL
+        value: https://placement-team-b.onrender.com
+
+  - type: web
+    name: placement-platform
+    runtime: node
+    plan: free
+    buildCommand: npm install && npx vite build team-d --config team-d/vite.config.ts
+    startCommand: npx tsx team-d/server.ts
+    healthCheckPath: /healthz
+    envVars:
+      - key: TEAM_D_PORT
+        value: 10000
+      - key: TEAM_A_URL
+        value: https://placement-team-a.onrender.com
+      - key: TEAM_B_URL
+        value: https://placement-team-b.onrender.com
+      - key: TEAM_C_URL
+        value: https://placement-team-c.onrender.com
